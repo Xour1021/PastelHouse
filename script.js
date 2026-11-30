@@ -304,6 +304,7 @@ function renderFanart() {
         btn.onclick = async () => {
             const id = btn.dataset.id;
             if (!id) return;
+            if (!confirm("이 팬아트 카드를 삭제할까요?")) return;
             try {
                 const res = await fetch(
                     `${SUPABASE_URL}/rest/v1/${FANART_TABLE}?id=eq.${encodeURIComponent(id)}`,
