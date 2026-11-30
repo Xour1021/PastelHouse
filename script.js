@@ -269,6 +269,20 @@ async function fetchFanarts() {
     }
 }
 
+function openArtPreview(item, memberName, repost) {
+    const dlg = $("#dlg");
+    if (!dlg) return;
+    dlg.innerHTML = `
+      <h2 style="margin:0">${escHtml(memberName)} 팬아트</h2>
+      <div class="tag">${escHtml(item.artist || "익명 팬")} · 퍼가기 ${escHtml(repost)} · ${escHtml(item.created_date || "")}</div>
+      <div class="stage" style="max-height:70vh;overflow:auto;display:flex;justify-content:center;align-items:center;margin:12px 0">
+        <img src="${escHtml(item.image_url)}" alt="${escHtml(memberName)} 팬아트" style="max-width:100%;max-height:65vh;object-fit:contain;border-radius:12px">
+      </div>
+      <div class="row"><button class="btn main" id="closeArtBtn" type="button">닫기</button></div>`;
+    $("#closeArtBtn").onclick = () => dlg.close();
+    if (!dlg.open) dlg.showModal();
+}
+
 function renderFanart() {
     initArtMemberSelect();
     const grid = $("#artGrid");
@@ -277,14 +291,14 @@ function renderFanart() {
         grid.innerHTML = `<div class="panel" style="width:100%;text-align:center"><p class="tag" style="margin:0">아직 등록된 팬아트가 없어요. 첫 번째 그림 카드를 올려보세요!</p></div>`;
         return;
     }
-    grid.innerHTML = fanarts.map(item => {
+    grid.innerHTML = fanarts.map((item, idx) => {
         const mem = item.member_id ? byId(item.member_id) : null;
         const mClass = mem ? `m-${mem.id}` : "";
         const memberName = mem ? mem.name : "자유 주제";
         const repost = item.repost === "X" ? "X" : "O";
         return `
-        <article class="card art-card ${mClass}">
-          <div class="ph">
+        <article class="card art-card ${mClass}" data-idx="${idx}">
+          <div class="ph" style="cursor:pointer">
             <img src="${escHtml(item.image_url)}" alt="${escHtml(memberName)} 팬아트" loading="lazy">
           </div>
           <span class="gen">${escHtml(memberName)}</span>
@@ -300,8 +314,22 @@ function renderFanart() {
         </article>`;
     }).join("");
 
+    grid.querySelectorAll(".art-card .ph").forEach(ph => {
+        ph.onclick = () => {
+            const card = ph.closest(".art-card");
+            const idx = Number(card && card.dataset.idx);
+            const item = fanarts[idx];
+            if (!item) return;
+            const mem = item.member_id ? byId(item.member_id) : null;
+            const memberName = mem ? mem.name : "자유 주제";
+            const repost = item.repost === "X" ? "X" : "O";
+            openArtPreview(item, memberName, repost);
+        };
+    });
+
     grid.querySelectorAll(".art-del").forEach(btn => {
-        btn.onclick = async () => {
+        btn.onclick = async e => {
+            e.stopPropagation();
             const id = btn.dataset.id;
             if (!id) return;
             if (!confirm("이 팬아트 카드를 삭제할까요?")) return;
