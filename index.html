@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!--
+  스텔라이브 팬페이지
+  index.html : 화면의 뼈대
+  style.css  : 색과 디자인
+  members.js : 멤버 정보 (가장 자주 고치는 파일)
+  script.js  : 버튼, 달력, 테스트 등 동작
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PastelHouse</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⭐</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<h1>⭐ PASTEL HOUSE ⭐</h1>
+<p>파스텔 하우스</p>
+</header>
+<!-- 메뉴 -->
+<nav id="nav">
+<a href="#members">PROFILE</a>
+<a href="#calendar">CALENDAR</a>
+<a href="#quiz">RECOMMEND</a>
+<a href="#fanart">FANART</a>
+</nav>
+<!-- 본문: 네 개의 화면 -->
+<main>
+<section id="members">
+<div class="filters" id="filters"></div>
+<div id="grid"></div>
+</section>
+<section id="calendar" hidden>
+<div class="calhead">
+<button class="btn" id="prev" aria-label="이전 달">이전 달</button>
+<h2 id="monthTitle"></h2>
+<button class="btn" id="next" aria-label="다음 달">다음 달</button>
+</div>
+<div class="cal" id="cal"></div>
+<div class="panel" id="notePanel">
+<h3 id="noteTitle">날짜를 선택하세요</h3>
+<div class="row" style="margin-top:0">
+<input type="text" id="noteInput" placeholder="메모 입력 (예: 3D 방송, 굿즈 마감)" maxlength="60">
+<button class="btn main" id="noteAdd">메모 추가</button>
+</div>
+<ul class="plain" id="noteList"></ul>
+</div>
+<div class="panel"><h3>다가오는 기념일</h3><ul class="plain" id="upcoming"></ul></div>
+</section>
+<section id="quiz" hidden></section>
+<section id="fanart" hidden>
+<div class="panel">
+<h3 style="margin-top:0">팬아트 등록</h3>
+<div class="art-form">
+<div class="art-row">
+<label class="btn main" for="artFile">📷 사진 등록 (파일 선택)</label>
+<input type="file" id="artFile" accept="image/*" hidden>
+<input type="text" id="artUrl" placeholder="또는 이미지 주소/경로 (예: images/yuni/basic.png)">
+</div>
+<div class="art-row">
+<select id="artMember">
+<option value="">멤버 선택 (기본 테두리)</option>
+</select>
+<input type="text" id="artArtist" placeholder="작성자 이름 (기본: 익명 팬)" maxlength="24">
+</div>
+<div class="art-row">
+<div class="repost-box" role="group" aria-label="퍼가기 여부">
+<span>퍼가기 여부</span>
+<label><input type="radio" name="artRepost" value="O" checked> O (가능)</label>
+<label><input type="radio" name="artRepost" value="X"> X (불가)</label>
+</div>
+<button class="btn main" id="artAdd" type="button">카드 등록</button>
+</div>
+<p class="tag" id="artStatus" style="margin:4px 0 0">사진을 고른 뒤 멤버, 작성자, 퍼가기 여부를 선택해 등록해 주세요.</p>
+</div>
+</div>
+<div class="art-grid" id="artGrid"></div>
+</section>
+</main>
+<footer>비공식 팬 제작 페이지입니다. 생일과 데뷔일은 팬 위키와 팬 커뮤니티 정리를 참고했으니, 정확한 정보는 공식 채널에서 확인해 주세요.</footer>
+
+<dialog id="dlg"></dialog>
+
+<!-- 멤버 데이터 → 동작 코드 순서로 불러와요 -->
+<script src="members.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
