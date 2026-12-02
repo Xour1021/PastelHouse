@@ -182,12 +182,33 @@ function renderUpcoming() {
     $("#upcoming").innerHTML = list.slice(0, 5).map(x => `<li><span>${x.text}</span><span>${x.d.getMonth() + 1}월 ${x.d.getDate()}일</span></li>`).join("");
 }
 
-// ===== 취향 테스트 =====
 
-let qi = 0, score = {};
+// 질문 한 개 보여주기// ===== 취향 테스트 =====
+
+let qi = 0, score = {}, quizStarted = false;
+
+// 테스트 시작 화면 보여주기
+function renderQuizStart() {
+    $("#quiz").innerHTML = `
+      <div class="panel res" style="padding:36px 20px">
+        <h2 style="margin:0;font-size:clamp(22px,4.5vw,28px)">나에게 맞는 스텔라이브 찾기</h2>
+        <p class="tag" style="margin:10px 0 22px;font-size:14px">어떤 멤버가 나에게 어울릴까?</p>
+        <div class="row" style="justify-content:center;margin-top:0">
+          <button class="btn main" id="startQuizBtn" type="button" style="padding:10px 24px;font-weight:700">테스트 시작하기</button>
+        </div>
+      </div>`;
+    $("#startQuizBtn").onclick = () => {
+        quizStarted = true;
+        qi = 0;
+        score = {};
+        renderQuiz();
+    };
+}
 
 // 질문 한 개 보여주기
 function renderQuiz() {
+    if (!quizStarted)
+        return renderQuizStart();
     const box = $("#quiz");
     if (qi >= Q.length)
         return renderResult();
@@ -199,20 +220,59 @@ function renderQuiz() {
         renderQuiz();
     });
 }
-
+function renderQuiz() {
+    if (!quizStarted)
+        return renderQuizStart();
+    const box = $("#quiz");
+    if (qi >= Q.length)
+        return renderResult();
+    const q = Q[qi];
+    box.innerHTML = `<div class="panel q"><progress max="${Q.length}" value="${qi}"></progress><h2 style="margin-top:12px">${qi + 1}. ${q.q}</h2><div class="opts">${q.o.map((o, i) => `<button data-i="${i}">${o[0]}</button>`).join("")}</div></div>`;
+    box.querySelectorAll("button").forEach(b => b.onclick = () => {
+        q.o[Number(b.dataset.i)][1].forEach(t => score[t] = (score[t] || 0) + 1);
+        qi++;
+        renderQuiz();
+    });
+}
+// 점수를 계산해서 결과 보여주기
 // 점수를 계산해서 결과 보여주기
 function renderResult() {
-    const pool = M.filter(m => m.tags);
-    const rank = pool.map((m, i) => ({ m, s: m.tags.reduce((a, t) => a + (score[t] || 0), 0), i })).sort((a, b) => b.s - a.s || a.i - b.i);
-    const top = rank[0].m;
-    const best = Object.keys(score).sort((a, b) => score[b] - score[a])[0];
-    $("#quiz").innerHTML = `<div class="panel res"><div class="tag">당신의 취향은 ${TXT[best] || "다양한 매력"}</div><h2>${top.name}</h2><div class="tag">${GEN[top.g]}</div>
-  <div class="row" style="justify-content:center"><a class="btn main" href="#m-${top.id}">프로필 바로가기</a><button class="btn" id="again">다시 하기</button></div>
-  <p class="tag" style="margin-top:16px">이런 멤버도 어울려요</p>
-  <div class="row" style="justify-content:center">${rank.slice(1, 3).map(r => `<a class="btn" href="#m-${r.m.id}">${r.m.name}</a>`).join("")}</div></div>`;
-    $("#again").onclick = () => { qi = 0; score = {}; renderQuiz(); };
-}
+    const pool = M.filter(m => m.tags && m.tags.length);
+    const maxPossible = Math.max(...pool.map(m => m.tags.length), 1);
 
+    const rank = pool
+        .map(m => ({
+            m,
+            s: m.tags.reduce((a, t) => a + (score[t] || 0), 0),
+            tie: Math.random()
+        }))
+        .sort((a, b) => b.s - a.s || a.tie - b.tie);
+
+    const top = rank[0].m;
+    const topPct = Math.min(100, Math.round((rank[0].s / (Q.length * 1.5)) * 100));
+    const best = Object.keys(score).sort((a, b) => score[b] - score[a] || Math.random() - 0.5)[0];
+
+    $("#quiz").innerHTML = `
+      <div class="panel res">
+        <div class="tag">당신의 취향은 ${TXT[best] || "다채로운 매력"}</div>
+        <h2>${top.name}</h2>
+        <div class="tag">${GEN[top.g]} · 취향 매칭도 ${Math.max(55, topPct)}%</div>
+        <div class="row" style="justify-content:center">
+          <a class="btn main" href="#m-${top.id}">프로필 바로가기</a>
+          <button class="btn" id="again">다시 하기</button>
+        </div>
+        <p class="tag" style="margin-top:16px">이런 멤버도 잘 어울려요</p>
+        <div class="row" style="justify-content:center">
+          ${rank.slice(1, 4).map(r => `<a class="btn" href="#m-${r.m.id}">${r.m.name}</a>`).join("")}
+        </div>
+      </div>`;
+
+    $("#again").onclick = () => {
+        qi = 0;
+        score = {};
+        renderQuiz();
+    };
+}
 // ===== 팬아트 갤러리 (Supabase Storage + Database 연동) =====
 
 const SUPABASE_URL = "https://unxxcbgdjrnuyizeaput.supabase.co";
@@ -454,6 +514,14 @@ function route() {
     const isProfile = h.startsWith("m-");
     const pages = ["members", "calendar", "quiz", "fanart"];
     const page = isProfile ? "members" : (pages.includes(h) ? h : "members");
+
+    // 프로필 모달을 열었거나 quiz가 아닌 다른 탭으로 이동하면 테스트 상태 초기화
+    if (isProfile || page !== "quiz") {
+        quizStarted = false;
+        qi = 0;
+        score = {};
+    }
+
     pages.forEach(p => {
         const el = $("#" + p);
         if (el) el.hidden = p !== page;
@@ -463,6 +531,8 @@ function route() {
         openProfile(h.slice(2));
     else if ($("#dlg").open)
         $("#dlg").close();
+    if (page === "quiz")
+        renderQuiz();
     if (page === "fanart")
         renderFanart();
 }
