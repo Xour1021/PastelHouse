@@ -162,7 +162,7 @@ const M = [
   tags:["chaos","dreamy","playful"],desc:"독특한 세계관과 엉뚱한 장난기로 볼수록 빠져드는 개성 만점 방송"
  },
  {
-  id:"kanna",name:"아이리 칸나",en:"Airi Kanna",g:"x",role:"졸업생 (2024.12.02 졸업)",debut:"2023.01.07",fan:"비늘이 🐉💎",dmd:"01-07",
+  id:"kanna",name:"아이리 칸나",en:"Airi Kanna",g:"x",bd:"12-2",role:"졸업생 (2024.12.02 졸업)",debut:"2023.01.07",fan:"비늘이 🐉💎",dmd:"01-07",
   video:"https://www.youtube.com/watch?v=Ng_eHSFDENY",
   topCovers:[
    {title:"괴수의 꽃노래 (怪獣の花唄)",url:"https://www.youtube.com/watch?v=of5l0st1kA8&list=PLPYH8IVZa3oSIDy7eB72qpCNSQJtqWzdF&index=6"},
@@ -175,7 +175,7 @@ const M = [
   tags:["cool","dreamy","warm"],desc:"압도적인 보컬 감성과 따뜻한 진심이 여운처럼 남는 방송"
  },
  {
-  id:"gangji",name:"강지",en:"Gangji",g:"x",role:"사장 (스텔라이브 설립자)",debut:"아프리카TV 첫 방송 2012.11.27",
+  id:"gangji",name:"강지",en:"Gangji",g:"x",bd:"11-15",role:"사장 (스텔라이브 설립자)",debut:"아프리카TV 첫 방송 2012.11.27",
   video:"https://www.youtube.com/watch?v=oSn5FeYZy0c",
   outfits:[["기본","images/gang/basic.png"],["생일","images/gang/bir.jpg"],["사복","images/gang/cs.jpeg"],["사복2","images/gang/cs2.png"],["한복","images/gang/hb.jpeg"],["메이드","images/gang/maid.png"],["잠옷","images/gang/sl.png"],["교복","images/gang/sch.png"]],
   note:"스텔라이브를 만든 사장이자 스트리머예요. 스텔라이브는 2022년 12월 28일 설립됐어요.",
