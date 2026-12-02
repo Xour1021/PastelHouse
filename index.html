@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -110,7 +110,7 @@
             <input id="authEmail" type="email" placeholder="이메일 주소" aria-label="이메일 주소" autocomplete="email">
             <div class="pwd-wrap">
               <input id="authPassword" type="password" placeholder="비밀번호 (6자 이상)" aria-label="비밀번호" autocomplete="current-password">
-              <button class="pwd-toggle" type="button" data-target="authPassword" aria-label="비밀번호 보기" title="비밀번호 보기">👁</button>
+              <button class="pwd-toggle" type="button" data-target="authPassword" aria-label="비밀번호 보기" title="비밀번호 보기"></button>
             </div>
             <input id="authNickname" type="text" placeholder="작가 닉네임 (회원가입 시 사용)" aria-label="작가 닉네임">
           </div>
@@ -156,7 +156,7 @@
             <input id="adminEmail" type="email" placeholder="관리자 이메일" aria-label="관리자 이메일" autocomplete="email">
             <div class="pwd-wrap">
               <input id="adminPassword" type="password" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호" autocomplete="current-password">
-              <button class="pwd-toggle" type="button" data-target="adminPassword" aria-label="비밀번호 보기" title="비밀번호 보기">👁</button>
+              <button class="pwd-toggle" type="button" data-target="adminPassword" aria-label="비밀번호 보기" title="비밀번호 보기"></button>
             </div>
           </div>
           <div class="auth-actions">
@@ -167,7 +167,7 @@
         <div class="auth-logged-in" id="adminLoggedIn" hidden>
           <div class="auth-user-info">
             <strong id="adminUserLabel">관리자 모드 활성화됨</strong>
-            <small id="adminUserSub">팬아트 탭에서 모든 카드의 ✕ 버튼으로 게시물을 관리할 수 있습니다.</small>
+            <small id="adminUserSub">팬아트 탭에서 모든 카드의 삭제 버튼으로 게시물을 관리할 수 있습니다.</small>
           </div>
           <div class="auth-actions">
             <a class="btn main" href="#fanart">팬아트 관리하러 가기</a>
@@ -251,7 +251,7 @@
         </div>
       </div>
 
-      <div class="panel">
+      <div class="panel" id="fanartUploadPanel" hidden>
         <h3>팬아트 카드 등록하기</h3>
         <div class="art-form">
           <div class="art-row">
@@ -287,12 +287,12 @@
       <h2 style="margin:0">새 비밀번호 설정</h2>
       <div class="tag">앞으로 사용할 새 비밀번호(6자 이상)를 입력해 주세요.</div>
     </div>
-    <button type="button" class="dlg-x" id="closeResetDlgBtn" aria-label="닫기">✕</button>
+    <button type="button" class="dlg-x" id="closeResetDlgBtn" aria-label="닫기"></button>
   </div>
   <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
     <div class="pwd-wrap">
       <input id="newPasswordInput" type="password" placeholder="새 비밀번호 (6자 이상)" aria-label="새 비밀번호">
-      <button class="pwd-toggle" type="button" data-target="newPasswordInput" aria-label="비밀번호 보기">👁</button>
+      <button class="pwd-toggle" type="button" data-target="newPasswordInput" aria-label="비밀번호 보기"></button>
     </div>
     <p class="tag" id="resetPwdStatus" style="margin:0"></p>
     <div class="row" style="margin-top:4px">
@@ -306,6 +306,6 @@
 </footer>
 
 <script src="members.js"></script>
-<script src="script.js"></script>
+<script src="script.js?v=4"></script>
 </body>
 </html>
