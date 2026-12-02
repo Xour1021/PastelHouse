@@ -581,11 +581,22 @@ if ($("#artAdd")) {
 
 // ===== 화면 전환 (주소 뒤 #이름으로 이동) =====
 
+let initialRouteDone = false;
+
 function route() {
-    let h = location.hash.slice(1) || "members";
+    const rawHash = location.hash.slice(1);
+    const isFirstVisit = !initialRouteDone;
+    initialRouteDone = true;
+
+    let h = rawHash || "members";
     const isProfile = h.startsWith("m-");
     const pages = ["members", "covers", "calendar", "quiz", "fanart"];
     const page = isProfile ? "members" : (pages.includes(h) ? h : "members");
+
+    // 모바일에서는 첫 진입 화면에서만 배너를 상단에 띄우고, 탭을 이동하면 배너를 본문 아래로 이동
+    const isMobile = window.matchMedia("(max-width: 640px)").matches;
+    const dockBannerBottom = isMobile && !isFirstVisit;
+    document.body.classList.toggle("mobile-banner-bottom", dockBannerBottom);
 
     if (isProfile || page !== "quiz") {
         resetQuiz();
@@ -608,6 +619,11 @@ function route() {
         renderQuiz();
     if (page === "fanart")
         renderFanart();
+
+    // 탭 전환 시 모바일에서는 상단으로 자연스럽게 스크롤
+    if (!isFirstVisit && !isProfile && isMobile) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 }
 
 window.addEventListener("hashchange", route);
