@@ -1474,7 +1474,7 @@ footer {
     background: transparent;
   }
 
-  #nav {
+ #nav {
     position: fixed;
     top: auto;
     left: 0;
@@ -1485,16 +1485,15 @@ footer {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 2px;
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    padding: 8px 6px calc(12px + env(safe-area-inset-bottom));
     border-radius: 18px 18px 0 0;
-    border: 1px solid var(--line-strong);
+    border-top: 1px solid var(--line-strong);
+    border-left: none;
+    border-right: none;
     border-bottom: none;
-    background: rgba(18, 17, 30, 0.97);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+    background: #12111e;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
   }
-
   #nav a {
     flex-direction: column;
     justify-content: center;
