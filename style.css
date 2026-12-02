@@ -1461,3 +1461,59 @@ footer {
     display: block;
   }
 }
+@media (max-width: 768px) {
+  body {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+
+  .topbar-wrap {
+    position: static;
+    padding: 10px 14px 0;
+  }
+
+  .topbar {
+    justify-content: center;
+  }
+
+  /* 하단바를 바닥에 깔끔하게 밀착 */
+  #nav {
+    position: fixed !important;
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    transform: none !important;
+    z-index: 9999 !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    border: 1px solid var(--line-strong);
+    border-bottom: none;
+    background: #141222;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.55);
+  }
+
+  #nav a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 5px 2px;
+    border-radius: 12px;
+    font-size: 9px;
+    letter-spacing: 0.02em;
+  }
+
+  #nav .nav-ico {
+    display: block;
+  }
+
+  /* 멤버 카드와 팬아트 카드 모두 모바일에서 2열 카드형으로 통일 */
+  .grid,
+  .art-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+}
