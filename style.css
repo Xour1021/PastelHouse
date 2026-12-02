@@ -1632,3 +1632,14 @@ footer {
     padding: 16px 14px 20px;
   }
 }
+
+/* ===== 퍼가기 막기 ===== */
+.art-card.is-no-repost .ph,
+.art-card.is-no-repost .ph img,
+.art-preview-dlg.is-no-repost .stage,
+.art-preview-dlg.is-no-repost .stage img {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}

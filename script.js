@@ -958,7 +958,8 @@ async function fetchFanarts() {
 function openArtPreview(item, memberName, repost) {
     const dlg = $("#dlg");
     if (!dlg) return;
-    dlg.className = "art-preview-dlg";
+    const isBlocked = repost === "X";
+    dlg.className = isBlocked ? "art-preview-dlg is-no-repost" : "art-preview-dlg";
     dlg.innerHTML = `
       <div class="dlg-head">
         <div>
@@ -968,8 +969,15 @@ function openArtPreview(item, memberName, repost) {
         <button class="dlg-x" id="closeArtBtn" type="button" aria-label="닫기" title="닫기">${CLOSE_X_SVG}</button>
       </div>
       <div class="stage" style="max-height:70vh;overflow:auto;display:flex;justify-content:center;align-items:center;margin:12px 0">
-        <img src="${escHtml(item.image_url)}" alt="${escHtml(memberName)} 팬아트" style="max-width:100%;max-height:65vh;object-fit:contain;border-radius:12px">
+        <img src="${escHtml(item.image_url)}" alt="${escHtml(memberName)} 팬아트" draggable="${isBlocked ? "false" : "true"}" style="max-width:100%;max-height:65vh;object-fit:contain;border-radius:12px">
       </div>`;
+
+    const previewImg = dlg.querySelector(".stage img");
+    if (previewImg && isBlocked) {
+        previewImg.addEventListener("contextmenu", e => e.preventDefault());
+        previewImg.addEventListener("dragstart", e => e.preventDefault());
+    }
+
     $("#closeArtBtn").onclick = () => dlg.close();
     if (!dlg.open) dlg.showModal();
 }
@@ -1031,6 +1039,7 @@ function renderFanart() {
         const mClass = mem ? `m-${mem.id}` : "";
         const memberName = mem ? mem.name : "자유 주제";
         const repost = item.repost === "X" ? "X" : "O";
+        const isBlocked = repost === "X";
         const canDel = canDeleteFanart(item);
         const isLiked = likedSet.has(String(item.id));
         const likeCount = Number(item.likes) || 0;
@@ -1040,9 +1049,9 @@ function renderFanart() {
             : "";
 
         return `
-        <article class="card art-card ${mClass} ${canDel ? "has-del" : ""}" data-idx="${idx}">
+        <article class="card art-card ${mClass} ${canDel ? "has-del" : ""} ${isBlocked ? "is-no-repost" : ""}" data-idx="${idx}">
           <div class="ph" style="cursor:pointer">
-            <img src="${escHtml(item.image_url)}" alt="${escHtml(memberName)} 팬아트" loading="lazy">
+            <img src="${escHtml(item.image_url)}" alt="${escHtml(memberName)} 팬아트" loading="lazy" draggable="${isBlocked ? "false" : "true"}">
           </div>
           <span class="gen">${escHtml(memberName)}</span>
           <button class="art-like ${isLiked ? "is-liked" : ""}" type="button" data-id="${escHtml(item.id)}" aria-pressed="${isLiked}" aria-label="좋아요">
@@ -1060,6 +1069,11 @@ function renderFanart() {
           </div>
         </article>`;
     }).join("");
+
+    grid.querySelectorAll(".art-card.is-no-repost .ph, .art-card.is-no-repost .ph img").forEach(el => {
+        el.addEventListener("contextmenu", e => e.preventDefault());
+        el.addEventListener("dragstart", e => e.preventDefault());
+    });
 
     grid.querySelectorAll(".art-card .ph").forEach(ph => {
         ph.onclick = () => {
