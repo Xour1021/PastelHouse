@@ -402,6 +402,8 @@ $("#noteAdd").onclick = async () => {
         await fetchCalendarNotes();
     } catch (err) {
         console.error("메모 저장 실패:", err);
+        const notice = $("#calAccountNotice");
+        if (notice) notice.textContent = "저장 실패: " + (err.message || err);
     } finally {
         addBtn.disabled = false;
     }
