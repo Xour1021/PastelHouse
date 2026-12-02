@@ -14,6 +14,29 @@ function escHtml(s) {
     }[c]));
 }
 
+// 바깥 배경 클릭 시 모달 닫기
+$("#dlg").addEventListener("click", e => {
+    if (e.target === $("#dlg")) $("#dlg").close();
+});
+if ($("#resetPwdDlg")) {
+    $("#resetPwdDlg").addEventListener("click", e => {
+        if (e.target === $("#resetPwdDlg")) $("#resetPwdDlg").close();
+    });
+}
+
+// ===== 비밀번호 눈 아이콘(보기/숨기기) =====
+document.querySelectorAll(".pwd-toggle").forEach(btn => {
+    btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.target);
+        if (!input) return;
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.classList.toggle("is-shown", show);
+        btn.textContent = show ? "🙈" : "👁";
+        btn.setAttribute("aria-label", show ? "비밀번호 숨기기" : "비밀번호 보기");
+    });
+});
+
 // ===== 프로필 =====
 
 let filter = "all";
@@ -51,7 +74,7 @@ function tryNext(img) {
 
 function gallery(m) {
     const ch = m.name.split(" ").pop().charAt(0);
-    return `<div class="stage"><span id="ltr">${ch}<br>아직 사진이 없어요</span><img id="big" alt="" hidden></div><p class="tag" id="cap" style="text-align:center;margin:0 0 8px"></p><div class="thumbs" id="thumbs">${outfitsOf(m).map(([l, s]) => `<button type="button" class="th" data-l="${l}" aria-pressed="false"><img ${imgAttrs(s)} alt="" onerror="tryNext(this)"><small>${l}</small></button>`).join("")}</div>`;
+    return `<div class="stage profile-stage"><span id="ltr">${ch}<br>아직 사진이 없어요</span><img id="big" alt="" hidden></div><p class="tag" id="cap" style="text-align:center;margin:0 0 8px"></p><div class="thumbs" id="thumbs">${outfitsOf(m).map(([l, s]) => `<button type="button" class="th" data-l="${l}" aria-pressed="false"><img ${imgAttrs(s)} alt="" onerror="tryNext(this)"><small>${l}</small></button>`).join("")}</div>`;
 }
 
 function wireGallery() {
@@ -64,15 +87,27 @@ function openProfile(id) {
     const m = byId(id);
     if (!m) return;
     const rows = [["소속", GEN[m.g]], ["영문명", m.en], ["생일", bdText(m)], ["데뷔", m.debut], m.role ? ["역할", m.role] : null, m.fan ? ["팬 이름", m.fan] : null].filter(Boolean);
-    $("#dlg").innerHTML = `<h2 style="margin:0">${m.name}</h2><div class="tag">${m.en}</div>${gallery(m)}
-  <dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>
-  ${m.note ? `<p>${m.note}</p>` : ""}
-  <div class="row"><a class="btn main" href="${videoUrl(m)}" target="_blank" rel="noopener">${m.id === "gangji" ? "유튜브에서 찾아보기" : "데뷔 영상 보기"}</a><button type="button" class="btn" id="closeBtn">닫기</button></div>`;
+    $("#dlg").className = "profile-dlg";
+    $("#dlg").innerHTML = `
+      <div class="dlg-head">
+        <div>
+          <h2 style="margin:0">${m.name}</h2>
+          <div class="tag">${m.en}</div>
+        </div>
+        <button type="button" class="dlg-x" id="closeBtn" aria-label="닫기" title="닫기">✕</button>
+      </div>
+      ${gallery(m)}
+      <dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>
+      ${m.note ? `<p>${m.note}</p>` : ""}
+      <div class="row"><a class="btn main" href="${videoUrl(m)}" target="_blank" rel="noopener">${m.id === "gangji" ? "유튜브에서 찾아보기" : "데뷔 영상 보기"}</a></div>`;
     wireGallery();
     $("#closeBtn").onclick = () => $("#dlg").close();
     if (!$("#dlg").open) $("#dlg").showModal();
 }
-$("#dlg").addEventListener("close", () => { if (location.hash.startsWith("#m-")) location.hash = "members"; });
+$("#dlg").addEventListener("close", () => {
+    $("#dlg").className = "";
+    if (location.hash.startsWith("#m-")) location.hash = "members";
+});
 
 // ===== 커버송 아카이브 =====
 
@@ -174,19 +209,68 @@ function renderCoverGrid() {
     }).join("") + `</div>`;
 }
 
-// ===== 달력 =====
+// ===== Supabase 설정 & 회원/관리자 인증 =====
+
+const SUPABASE_URL = "https://unxxcbgdjrnuyizeaput.supabase.co";
+const SUPABASE_KEY = "sb_publishable_IZamWn1TMxExBUP_xaKb3Q_QCiYNtPt";
+const FANART_BUCKET = "Fanart";
+const FANART_TABLE = "fanarts";
+const AUTH_STORAGE_KEY = "pastelhouse-fanart-session";
+const LIKED_STORAGE_KEY = "pastelhouse-liked-fanarts";
+
+// 여기에 관리자 이메일 주소를 입력
+const ADMIN_EMAIL = "wlfla061021@naver.com";
+
+let currentSession = null;
+
+function loadSavedSession() {
+    try {
+        const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function getCurrentUser() {
+    return currentSession && currentSession.user ? currentSession.user : null;
+}
+
+function isAdminUser() {
+    const user = getCurrentUser();
+    if (!user || !user.email) return false;
+    return user.email.trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase();
+}
+
+function getFanNickname() {
+    const user = getCurrentUser();
+    if (!user) return "";
+    if (isAdminUser()) return "관리자";
+    return (user.user_metadata && (user.user_metadata.nickname || user.user_metadata.full_name))
+        || (user.email ? user.email.split("@")[0] : "팬 작가");
+}
+
+function sbHeaders(extra = {}) {
+    const token = (currentSession && currentSession.access_token) ? currentSession.access_token : SUPABASE_KEY;
+    return {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + token,
+        ...extra
+    };
+}
+
+// ===== 회원별 개인 달력 (Supabase 클라우드 동기화) =====
 
 const today = new Date();
 let cy = today.getFullYear(), cm = today.getMonth(), sel = null;
-
 let notes = {};
-try {
-    notes = JSON.parse(localStorage.getItem("stellive-notes") || "{}");
-} catch (e) {
-    notes = {};
-}
+let noteRowsByKey = {};
 
-function saveNotes() { try { localStorage.setItem("stellive-notes", JSON.stringify(notes)); } catch (e) { } }
+function clearCalendarNotesState() {
+    notes = {};
+    noteRowsByKey = {};
+    sel = null;
+}
 
 function eventsOn(md) {
     const ev = [];
@@ -197,7 +281,46 @@ function eventsOn(md) {
     return ev;
 }
 
+function renderCalNotice() {
+    const notice = $("#calAccountNotice");
+    if (!notice) return;
+    const user = getCurrentUser();
+    if (user) {
+        notice.innerHTML = `<strong>${escHtml(getFanNickname())}</strong> 님의 캘린더 메모가 클라우드에 저장되어 어느 브라우저에서든 연동돼요.`;
+    } else {
+        notice.innerHTML = `캘린더 메모를 저장하려면 <a href="#home" style="color:var(--acc);font-weight:700">홈에서 로그인</a>해 주세요. (기념일 조회는 바로 가능해요)`;
+    }
+}
+
+async function fetchCalendarNotes() {
+    const user = getCurrentUser();
+    clearCalendarNotesState();
+    renderCal();
+    renderNotes();
+    if (!user || !user.id) return;
+
+    try {
+        const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/calendar_notes?user_id=eq.${encodeURIComponent(user.id)}&select=id,note_date,content&order=id.asc`,
+            { headers: sbHeaders() }
+        );
+        if (!res.ok) throw new Error(await res.text());
+        const rows = await res.json();
+        rows.forEach(r => {
+            if (!notes[r.note_date]) notes[r.note_date] = [];
+            if (!noteRowsByKey[r.note_date]) noteRowsByKey[r.note_date] = [];
+            notes[r.note_date].push(r.content);
+            noteRowsByKey[r.note_date].push(r.id);
+        });
+        renderCal();
+        renderNotes();
+    } catch (err) {
+        console.error("캘린더 메모 불러오기 실패:", err);
+    }
+}
+
 function renderCal() {
+    renderCalNotice();
     $("#monthTitle").textContent = cy + "년 " + (cm + 1) + "월";
     const first = new Date(cy, cm, 1).getDay(), days = new Date(cy, cm + 1, 0).getDate();
     let h = ["일", "월", "화", "수", "목", "금", "토"].map(d => `<div class="dow">${d}</div>`).join("");
@@ -218,26 +341,72 @@ function renderNotes() {
         $("#noteList").innerHTML = "";
         return;
     }
-    const [y, mo, d] = sel.split("-");
+    const [, mo, d] = sel.split("-");
     $("#noteTitle").textContent = Number(mo) + "월 " + Number(d) + "일";
     const evs = eventsOn(mo + "-" + d).map(e => `<li><span>${escHtml(e.full)}</span></li>`).join("");
     const mine = (notes[sel] || []).map((n, i) => `<li><span>📝 ${escHtml(n)}</span><button type="button" class="btn" data-i="${i}" aria-label="메모 삭제">삭제</button></li>`).join("");
     $("#noteList").innerHTML = (evs + mine) || "<li><span>등록된 기념일이나 메모가 없어요.</span></li>";
-    $("#noteList").querySelectorAll("button").forEach(b => b.onclick = () => { notes[sel].splice(Number(b.dataset.i), 1); if (!notes[sel].length) delete notes[sel]; saveNotes(); renderCal(); renderNotes(); });
+    $("#noteList").querySelectorAll("button").forEach(b => {
+        b.onclick = async () => {
+            const idx = Number(b.dataset.i);
+            const rowIds = noteRowsByKey[sel] || [];
+            const rowId = rowIds[idx];
+            if (!rowId) return;
+            try {
+                const res = await fetch(
+                    `${SUPABASE_URL}/rest/v1/calendar_notes?id=eq.${encodeURIComponent(rowId)}`,
+                    { method: "DELETE", headers: sbHeaders() }
+                );
+                if (!res.ok) throw new Error(await res.text());
+                await fetchCalendarNotes();
+            } catch (err) {
+                console.error("메모 삭제 실패:", err);
+            }
+        };
+    });
 }
-$("#noteAdd").onclick = () => {
-    const v = $("#noteInput").value.trim();
+
+$("#noteAdd").onclick = async () => {
+    const user = getCurrentUser();
+    if (!user || !user.id) {
+        $("#noteTitle").textContent = "로그인 후 메모를 저장할 수 있어요";
+        return;
+    }
+    const v = ($("#noteInput").value || "").trim();
     if (!sel) {
         $("#noteTitle").textContent = "먼저 달력에서 날짜를 눌러 주세요";
         return;
     }
     if (!v) return;
-    (notes[sel] = notes[sel] || []).push(v);
-    $("#noteInput").value = "";
-    saveNotes();
-    renderCal();
-    renderNotes();
+
+    const addBtn = $("#noteAdd");
+    addBtn.disabled = true;
+    try {
+        const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/calendar_notes`,
+            {
+                method: "POST",
+                headers: sbHeaders({
+                    "Content-Type": "application/json",
+                    "Prefer": "return=representation"
+                }),
+                body: JSON.stringify([{
+                    user_id: user.id,
+                    note_date: sel,
+                    content: v
+                }])
+            }
+        );
+        if (!res.ok) throw new Error(await res.text());
+        $("#noteInput").value = "";
+        await fetchCalendarNotes();
+    } catch (err) {
+        console.error("메모 저장 실패:", err);
+    } finally {
+        addBtn.disabled = false;
+    }
 };
+
 $("#prev").onclick = () => { cm--; if (cm < 0) { cm = 11; cy--; } renderCal(); };
 $("#next").onclick = () => { cm++; if (cm > 11) { cm = 0; cy++; } renderCal(); };
 
@@ -252,7 +421,6 @@ function renderUpcoming() {
     list.sort((a, b) => a.d - b.d);
     $("#upcoming").innerHTML = list.slice(0, 5).map(x => `<li><span>${escHtml(x.text)}</span><span>${x.d.getMonth() + 1}월 ${x.d.getDate()}일</span></li>`).join("");
 }
-
 // ===== 취향 테스트 =====
 
 let qi = 0, score = {}, quizStarted = false;
@@ -352,22 +520,364 @@ function renderResult() {
     }
 }
 
-// ===== 팬아트 갤러리 (Supabase Storage + Database 연동) =====
-
-const SUPABASE_URL = "https://unxxcbgdjrnuyizeaput.supabase.co";
-const SUPABASE_KEY = "sb_publishable_IZamWn1TMxExBUP_xaKb3Q_QCiYNtPt";
-const FANART_BUCKET = "Fanart";
-const FANART_TABLE = "fanarts";
+// ===== 팬아트 갤러리 & 인증 & 관리자 & 좋아요 =====
 
 let fanarts = [];
 let pendingFile = null;
 let pendingUrl = "";
 
-function sbHeaders(extra = {}) {
-    return {
-        "apikey": SUPABASE_KEY,
-        "Authorization": "Bearer " + SUPABASE_KEY,
-        ...extra
+function getLikedSet() {
+    try {
+        const arr = JSON.parse(localStorage.getItem(LIKED_STORAGE_KEY) || "[]");
+        return new Set(arr.map(String));
+    } catch (e) {
+        return new Set();
+    }
+}
+
+function saveLikedSet(set) {
+    try {
+        localStorage.setItem(LIKED_STORAGE_KEY, JSON.stringify([...set]));
+    } catch (e) { }
+}
+
+function syncFanartFormByAuth() {
+    const user = getCurrentUser();
+    const admin = isAdminUser();
+    const nick = getFanNickname();
+    const artistInput = $("#artArtist");
+    const addBtn = $("#artAdd");
+    const bannerTitle = $("#fanartAuthTitle");
+    const bannerDesc = $("#fanartAuthDesc");
+    const goLoginBtn = $("#goLoginBtn");
+
+    if (user) {
+        if (artistInput) {
+            artistInput.value = nick;
+            artistInput.placeholder = "로그인한 닉네임이 자동 입력돼요";
+        }
+        if (addBtn) addBtn.disabled = false;
+        if (admin) {
+            if (bannerTitle) bannerTitle.textContent = "🛡️ 관리자 모드로 접속 중";
+            if (bannerDesc) bannerDesc.textContent = "모든 팬아트 카드 우측 상단의 ✕ 버튼을 눌러 악성·부적절한 게시물을 삭제할 수 있습니다.";
+        } else {
+            if (bannerTitle) bannerTitle.textContent = `${nick} 님으로 로그인됨`;
+            if (bannerDesc) bannerDesc.textContent = "등록하는 팬아트에 내 닉네임이 자동으로 기록되고, 내가 올린 카드만 삭제할 수 있어요.";
+        }
+        if (goLoginBtn) goLoginBtn.textContent = "계정 확인";
+    } else {
+        if (artistInput) {
+            artistInput.value = "";
+            artistInput.placeholder = "로그인 후 자동 입력됩니다";
+        }
+        if (addBtn) addBtn.disabled = true;
+        if (bannerTitle) bannerTitle.textContent = "팬아트 등록 및 삭제는 로그인이 필요해요";
+        if (bannerDesc) bannerDesc.textContent = "메인 홈에서 로그인하거나 회원가입한 뒤 팬아트를 올려보세요.";
+        if (goLoginBtn) goLoginBtn.textContent = "홈에서 로그인하기";
+    }
+}
+
+function renderAuthUI() {
+    const badge = $("#authBadge");
+    const status = $("#authStatus");
+    const loggedOutBox = $("#authLoggedOut");
+    const loggedInBox = $("#authLoggedIn");
+    const userLabel = $("#authUserLabel");
+    const userSub = $("#authUserSub");
+
+    const adminBadge = $("#adminBadge");
+    const adminStatus = $("#adminStatus");
+    const adminOutBox = $("#adminLoggedOut");
+    const adminInBox = $("#adminLoggedIn");
+    const adminSub = $("#adminUserSub");
+
+    const user = getCurrentUser();
+    const admin = isAdminUser();
+
+    if (user && !admin) {
+        const nick = getFanNickname();
+        if (badge) { badge.textContent = "로그인됨"; badge.classList.add("is-logged-in"); }
+        if (status) status.textContent = `${nick} 작가님으로 로그인되어 있어요.`;
+        if (loggedOutBox) loggedOutBox.hidden = true;
+        if (loggedInBox) loggedInBox.hidden = false;
+        if (userLabel) userLabel.textContent = `${nick} 님`;
+        if (userSub) userSub.textContent = user.email || "";
+    } else {
+        if (badge) { badge.textContent = "비로그인"; badge.classList.remove("is-logged-in"); }
+        if (status) status.textContent = "로그인하면 팬아트 작가명 자동 입력·내 팬아트 삭제·개인 캘린더 메모를 이용할 수 있어요.";
+        if (loggedOutBox) loggedOutBox.hidden = false;
+        if (loggedInBox) loggedInBox.hidden = true;
+        if (userLabel) userLabel.textContent = "";
+        if (userSub) userSub.textContent = "";
+    }
+
+    if (admin) {
+        if (adminBadge) { adminBadge.textContent = "관리자 활성"; adminBadge.classList.add("is-admin"); }
+        if (adminStatus) adminStatus.textContent = "관리자 권한으로 로그인되어 있어요.";
+        if (adminOutBox) adminOutBox.hidden = true;
+        if (adminInBox) adminInBox.hidden = false;
+        if (adminSub) adminSub.textContent = `${user.email} · 팬아트 탭에서 모든 카드 삭제 가능`;
+    } else {
+        if (adminBadge) { adminBadge.textContent = "관리자 대기"; adminBadge.classList.remove("is-admin"); }
+        if (adminStatus) adminStatus.textContent = "운영자 계정으로 로그인하면 팬아트 갤러리에서 악성·부적절 게시물을 즉시 삭제할 수 있어요.";
+        if (adminOutBox) adminOutBox.hidden = false;
+        if (adminInBox) adminInBox.hidden = true;
+    }
+
+    syncFanartFormByAuth();
+    fetchCalendarNotes();
+    renderCal();
+    renderNotes();
+    renderFanart();
+}
+
+function saveSession(sess) {
+    currentSession = sess || null;
+    try {
+        if (currentSession) localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(currentSession));
+        else localStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch (e) { }
+    renderAuthUI();
+}
+
+async function signInWithCredentials(email, password, isAdminAttempt = false) {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: "POST",
+        headers: {
+            "apikey": SUPABASE_KEY,
+            "Authorization": "Bearer " + SUPABASE_KEY,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+        throw new Error(data.msg || data.error_description || data.message || "로그인에 실패했어요.");
+    }
+    if (isAdminAttempt && email.trim().toLowerCase() !== ADMIN_EMAIL.trim().toLowerCase()) {
+        throw new Error("등록된 관리자 이메일 계정이 아닙니다.");
+    }
+    saveSession(data);
+}
+
+async function signInFanart() {
+    const email = ($("#authEmail").value || "").trim();
+    const password = ($("#authPassword").value || "").trim();
+    if (!email || !password) {
+        $("#authStatus").textContent = "이메일과 비밀번호를 모두 입력해 주세요.";
+        return;
+    }
+    const btn = $("#authLoginBtn");
+    btn.disabled = true;
+    $("#authStatus").textContent = "로그인하는 중...";
+    try {
+        await signInWithCredentials(email, password, false);
+        $("#authPassword").value = "";
+        $("#authStatus").textContent = `${getFanNickname()} 님, 환영해요!`;
+    } catch (err) {
+        $("#authStatus").textContent = err.message || String(err);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function signInAdmin() {
+    const email = ($("#adminEmail").value || "").trim();
+    const password = ($("#adminPassword").value || "").trim();
+    if (!email || !password) {
+        $("#adminStatus").textContent = "관리자 이메일과 비밀번호를 모두 입력해 주세요.";
+        return;
+    }
+    const btn = $("#adminLoginBtn");
+    btn.disabled = true;
+    $("#adminStatus").textContent = "관리자 인증 중...";
+    try {
+        await signInWithCredentials(email, password, true);
+        $("#adminPassword").value = "";
+    } catch (err) {
+        $("#adminStatus").textContent = err.message || String(err);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function signUpFanart() {
+    const email = ($("#authEmail").value || "").trim();
+    const password = ($("#authPassword").value || "").trim();
+    const nickname = ($("#authNickname").value || "").trim();
+
+    if (!email || !password) {
+        $("#authStatus").textContent = "회원가입할 이메일과 비밀번호를 입력해 주세요.";
+        return;
+    }
+    if (password.length < 6) {
+        $("#authStatus").textContent = "비밀번호는 6자 이상으로 입력해 주세요.";
+        return;
+    }
+
+    const btn = $("#authSignupBtn");
+    btn.disabled = true;
+    $("#authStatus").textContent = "계정을 만드는 중...";
+
+    try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+            method: "POST",
+            headers: {
+                "apikey": SUPABASE_KEY,
+                "Authorization": "Bearer " + SUPABASE_KEY,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                email,
+                password,
+                data: nickname ? { nickname } : {}
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.msg || data.error_description || data.message || "회원가입에 실패했어요.");
+        }
+
+        if (data.access_token && data.user) {
+            saveSession(data);
+            $("#authPassword").value = "";
+            $("#authStatus").textContent = `${getFanNickname()} 님, 회원가입 및 로그인이 완료되었어요!`;
+        } else {
+            $("#authStatus").textContent = "가입 신청이 완료되었어요! 이메일 인증이 켜져 있다면 메일함을 확인한 뒤 로그인해 주세요.";
+        }
+    } catch (err) {
+        $("#authStatus").textContent = err.message || String(err);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+// ===== 비밀번호 찾기(재설정 메일) & 새 비밀번호 변경 =====
+async function sendPasswordResetEmail() {
+    const email = ($("#authEmail").value || "").trim();
+    if (!email) {
+        $("#authStatus").textContent = "위 이메일 주소 칸에 가입한 이메일을 먼저 적은 뒤 '비밀번호 찾기'를 눌러 주세요.";
+        $("#authEmail").focus();
+        return;
+    }
+    const btn = $("#authForgotBtn");
+    btn.disabled = true;
+    $("#authStatus").textContent = "비밀번호 재설정 메일을 보내는 중...";
+    try {
+        const redirectTo = window.location.origin + window.location.pathname;
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/recover`, {
+            method: "POST",
+            headers: {
+                "apikey": SUPABASE_KEY,
+                "Authorization": "Bearer " + SUPABASE_KEY,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ email, redirect_to: redirectTo })
+        });
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.msg || errData.message || "재설정 메일 발송에 실패했어요.");
+        }
+        $("#authStatus").textContent = `${email} 주소로 비밀번호 재설정 링크를 보냈어요! 메일함에서 링크를 눌러 주세요.`;
+    } catch (err) {
+        $("#authStatus").textContent = err.message || String(err);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+let recoveryAccessToken = null;
+
+function checkRecoveryHash() {
+    const hash = window.location.hash || "";
+    if (!hash.includes("type=recovery") && !hash.includes("access_token=")) return;
+    const params = new URLSearchParams(hash.replace(/^#/, ""));
+    const token = params.get("access_token");
+    const type = params.get("type");
+    if (token && type === "recovery") {
+        recoveryAccessToken = token;
+        history.replaceState(null, "", "#home");
+        if ($("#resetPwdDlg") && !$("#resetPwdDlg").open) {
+            $("#resetPwdStatus").textContent = "";
+            $("#newPasswordInput").value = "";
+            $("#resetPwdDlg").showModal();
+        }
+    }
+}
+
+if ($("#closeResetDlgBtn")) {
+    $("#closeResetDlgBtn").onclick = () => $("#resetPwdDlg").close();
+}
+
+if ($("#confirmNewPwdBtn")) {
+    $("#confirmNewPwdBtn").onclick = async () => {
+        const newPassword = ($("#newPasswordInput").value || "").trim();
+        if (newPassword.length < 6) {
+            $("#resetPwdStatus").textContent = "새 비밀번호는 6자 이상으로 입력해 주세요.";
+            return;
+        }
+        if (!recoveryAccessToken) {
+            $("#resetPwdStatus").textContent = "인증 토큰이 만료되었어요. 비밀번호 찾기를 다시 진행해 주세요.";
+            return;
+        }
+        const btn = $("#confirmNewPwdBtn");
+        btn.disabled = true;
+        $("#resetPwdStatus").textContent = "비밀번호를 변경하는 중...";
+        try {
+            const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+                method: "PUT",
+                headers: {
+                    "apikey": SUPABASE_KEY,
+                    "Authorization": "Bearer " + recoveryAccessToken,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ password: newPassword })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.msg || data.message || "비밀번호 변경에 실패했어요.");
+            recoveryAccessToken = null;
+            $("#resetPwdDlg").close();
+            $("#authStatus").textContent = "비밀번호가 성공적으로 변경되었어요! 새 비밀번호로 로그인해 주세요.";
+        } catch (err) {
+            $("#resetPwdStatus").textContent = err.message || String(err);
+        } finally {
+            btn.disabled = false;
+        }
+    };
+}
+let adminPanelOpen = false;
+
+function setAdminPanelOpen(open) {
+    adminPanelOpen = Boolean(open);
+    const panel = $("#adminAuthPanel");
+    const gearBtn = $("#adminGearBtn");
+    if (panel) panel.hidden = !adminPanelOpen;
+    if (gearBtn) {
+        gearBtn.setAttribute("aria-expanded", String(adminPanelOpen));
+        gearBtn.setAttribute("aria-label", adminPanelOpen ? "관리자 설정 닫기" : "관리자 설정 열기");
+    }
+}
+
+if ($("#adminGearBtn")) {
+    $("#adminGearBtn").addEventListener("click", () => {
+        setAdminPanelOpen(!adminPanelOpen);
+    });
+}
+
+if ($("#authLoginBtn")) $("#authLoginBtn").onclick = signInFanart;
+if ($("#authSignupBtn")) $("#authSignupBtn").onclick = signUpFanart;
+if ($("#authForgotBtn")) $("#authForgotBtn").onclick = sendPasswordResetEmail;
+if ($("#authLogoutBtn")) {
+    $("#authLogoutBtn").onclick = () => {
+        saveSession(null);
+        $("#authStatus").textContent = "로그아웃되었어요.";
+    };
+}
+if ($("#adminLoginBtn")) $("#adminLoginBtn").onclick = signInAdmin;
+if ($("#adminLogoutBtn")) {
+    $("#adminLogoutBtn").onclick = () => {
+        saveSession(null);
+        $("#adminStatus").textContent = "관리자 로그아웃되었어요.";
     };
 }
 
@@ -405,18 +915,64 @@ async function fetchFanarts() {
 function openArtPreview(item, memberName, repost) {
     const dlg = $("#dlg");
     if (!dlg) return;
+    dlg.className = "art-preview-dlg";
     dlg.innerHTML = `
-      <h2 style="margin:0">${escHtml(memberName)} 팬아트</h2>
-      <div class="tag">${escHtml(item.artist || "익명 팬")} · 퍼가기 ${escHtml(repost)} · ${escHtml(item.created_date || "")}</div>
+      <div class="dlg-head">
+        <div>
+          <h2 style="margin:0">${escHtml(memberName)} 팬아트</h2>
+          <div class="tag">${escHtml(item.artist || "익명 팬")} · 퍼가기 ${escHtml(repost)} · ♥ ${Number(item.likes) || 0} · ${escHtml(item.created_date || "")}</div>
+        </div>
+        <button class="dlg-x" id="closeArtBtn" type="button" aria-label="닫기" title="닫기">✕</button>
+      </div>
       <div class="stage" style="max-height:70vh;overflow:auto;display:flex;justify-content:center;align-items:center;margin:12px 0">
         <img src="${escHtml(item.image_url)}" alt="${escHtml(memberName)} 팬아트" style="max-width:100%;max-height:65vh;object-fit:contain;border-radius:12px">
-      </div>
-      <div class="row"><button class="btn main" id="closeArtBtn" type="button">닫기</button></div>`;
+      </div>`;
     $("#closeArtBtn").onclick = () => dlg.close();
     if (!dlg.open) dlg.showModal();
 }
 
+function canDeleteFanart(item) {
+    if (isAdminUser()) return true;
+    const user = getCurrentUser();
+    if (!user || !user.id || !item || !item.user_id) return false;
+    return String(item.user_id) === String(user.id);
+}
+
+async function toggleFanartLike(id) {
+    const item = fanarts.find(x => String(x.id) === String(id));
+    if (!item) return;
+    const likedSet = getLikedSet();
+    const key = String(id);
+    const alreadyLiked = likedSet.has(key);
+    const currentCount = Number(item.likes) || 0;
+    const nextCount = alreadyLiked ? Math.max(0, currentCount - 1) : currentCount + 1;
+
+    if (alreadyLiked) likedSet.delete(key);
+    else likedSet.add(key);
+    saveLikedSet(likedSet);
+    item.likes = nextCount;
+    renderFanart();
+
+    try {
+        const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/${FANART_TABLE}?id=eq.${encodeURIComponent(id)}`,
+            {
+                method: "PATCH",
+                headers: sbHeaders({
+                    "Content-Type": "application/json",
+                    "Prefer": "return=representation"
+                }),
+                body: JSON.stringify({ likes: nextCount })
+            }
+        );
+        if (!res.ok) throw new Error(await res.text());
+    } catch (err) {
+        console.error("좋아요 저장 오류:", err);
+    }
+}
+
 function renderFanart() {
+    syncFanartFormByAuth();
     initArtMemberSelect();
     const grid = $("#artGrid");
     if (!grid) return;
@@ -424,18 +980,33 @@ function renderFanart() {
         grid.innerHTML = `<div class="panel" style="width:100%;text-align:center"><p class="tag" style="margin:0">아직 등록된 팬아트가 없어요. 첫 번째 그림 카드를 올려보세요!</p></div>`;
         return;
     }
+    const likedSet = getLikedSet();
+    const admin = isAdminUser();
+
     grid.innerHTML = fanarts.map((item, idx) => {
         const mem = item.member_id ? byId(item.member_id) : null;
         const mClass = mem ? `m-${mem.id}` : "";
         const memberName = mem ? mem.name : "자유 주제";
         const repost = item.repost === "X" ? "X" : "O";
+        const canDel = canDeleteFanart(item);
+        const isLiked = likedSet.has(String(item.id));
+        const likeCount = Number(item.likes) || 0;
+
+        const delBtnHtml = canDel
+            ? `<button class="art-del ${admin ? "is-admin-del" : ""}" type="button" data-id="${escHtml(item.id)}" aria-label="팬아트 삭제" title="${admin ? "관리자 권한으로 삭제" : "내 팬아트 삭제"}">✕</button>`
+            : "";
+
         return `
-        <article class="card art-card ${mClass}" data-idx="${idx}">
+        <article class="card art-card ${mClass} ${canDel ? "has-del" : ""}" data-idx="${idx}">
           <div class="ph" style="cursor:pointer">
             <img src="${escHtml(item.image_url)}" alt="${escHtml(memberName)} 팬아트" loading="lazy">
           </div>
           <span class="gen">${escHtml(memberName)}</span>
-          <button class="art-del" type="button" data-id="${escHtml(item.id)}" aria-label="팬아트 삭제" title="삭제">✕</button>
+          <button class="art-like ${isLiked ? "is-liked" : ""}" type="button" data-id="${escHtml(item.id)}" aria-pressed="${isLiked}" aria-label="좋아요">
+            <span class="heart-ico">${isLiked ? "♥" : "♡"}</span>
+            <span>${likeCount}</span>
+          </button>
+          ${delBtnHtml}
           <div class="label art-label">
             <b>${escHtml(item.artist || "익명 팬")}</b>
             <small class="art-meta">
@@ -460,12 +1031,23 @@ function renderFanart() {
         };
     });
 
+    grid.querySelectorAll(".art-like").forEach(btn => {
+        btn.onclick = e => {
+            e.stopPropagation();
+            const id = btn.dataset.id;
+            if (id) toggleFanartLike(id);
+        };
+    });
+
     grid.querySelectorAll(".art-del").forEach(btn => {
         btn.onclick = async e => {
             e.stopPropagation();
             const id = btn.dataset.id;
             if (!id) return;
-            if (!confirm("이 팬아트 카드를 삭제할까요?")) return;
+            const msg = isAdminUser()
+                ? "관리자 권한으로 이 팬아트 카드를 삭제할까요?"
+                : "이 팬아트 카드를 삭제할까요?";
+            if (!confirm(msg)) return;
             try {
                 const res = await fetch(
                     `${SUPABASE_URL}/rest/v1/${FANART_TABLE}?id=eq.${encodeURIComponent(id)}`,
@@ -523,7 +1105,13 @@ if ($("#artUrl")) {
 
 if ($("#artAdd")) {
     $("#artAdd").onclick = async () => {
-        const artist = ($("#artArtist").value || "").trim() || "익명 팬";
+        const user = getCurrentUser();
+        if (!user || !user.id) {
+            $("#artStatus").textContent = "로그인한 회원만 팬아트를 등록할 수 있어요. 메인 홈에서 로그인해 주세요.";
+            return;
+        }
+
+        const artist = getFanNickname() || "팬 작가";
         const memberId = $("#artMember").value || null;
         const repostEl = document.querySelector('input[name="artRepost"]:checked');
         const repost = repostEl ? repostEl.value : "O";
@@ -549,9 +1137,11 @@ if ($("#artAdd")) {
                         "Prefer": "return=representation"
                     }),
                     body: JSON.stringify([{
+                        user_id: user.id,
                         member_id: memberId,
                         artist,
                         repost,
+                        likes: 0,
                         created_date: formatTodayDate(),
                         image_url: imageUrl
                     }])
@@ -563,18 +1153,18 @@ if ($("#artAdd")) {
 
             pendingFile = null;
             pendingUrl = "";
-            $("#artArtist").value = "";
+            $("#artArtist").value = artist;
             $("#artMember").value = "";
             $("#artUrl").value = "";
             $("#artFile").value = "";
             const defaultRadio = document.querySelector('input[name="artRepost"][value="O"]');
             if (defaultRadio) defaultRadio.checked = true;
-            $("#artStatus").textContent = "팬아트 카드가 등록되었어요!";
+            $("#artStatus").textContent = `${artist} 님 이름으로 팬아트 카드가 등록되었어요!`;
             await fetchFanarts();
         } catch (err) {
             $("#artStatus").textContent = err.message || String(err);
         } finally {
-            addBtn.disabled = false;
+            syncFanartFormByAuth();
         }
     };
 }
@@ -583,50 +1173,81 @@ if ($("#artAdd")) {
 
 let initialRouteDone = false;
 
+function goHome(e) {
+    if (e) e.preventDefault();
+    if ($("#dlg") && $("#dlg").open) $("#dlg").close();
+    if (location.hash !== "#home") location.hash = "home";
+    else route();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+if ($("#homeLogo")) {
+    $("#homeLogo").addEventListener("click", goHome);
+}
+
 function route() {
-    const rawHash = location.hash.slice(1);
+    checkRecoveryHash();
+    const rawHash = (location.hash || "").replace(/^#/, "").trim();
     const isFirstVisit = !initialRouteDone;
     initialRouteDone = true;
 
-    let h = rawHash || "members";
-    const isProfile = h.startsWith("m-");
-    const pages = ["members", "covers", "calendar", "quiz", "fanart"];
-    const page = isProfile ? "members" : (pages.includes(h) ? h : "members");
+    const isProfile = rawHash.startsWith("m-");
+    const pages = ["home", "members", "covers", "calendar", "quiz", "fanart"];
+    const page = isProfile
+        ? "members"
+        : (pages.includes(rawHash) ? rawHash : "home");
 
-    // 모바일에서는 첫 진입 화면에서만 배너를 상단에 띄우고, 탭을 이동하면 배너를 본문 아래로 이동
-    const isMobile = window.matchMedia("(max-width: 640px)").matches;
-    const dockBannerBottom = isMobile && !isFirstVisit;
-    document.body.classList.toggle("mobile-banner-bottom", dockBannerBottom);
+    if (!rawHash || (!isProfile && !pages.includes(rawHash))) {
+        if (location.hash !== "#home") {
+            history.replaceState(null, "", "#home");
+        }
+    }
 
     if (isProfile || page !== "quiz") {
         resetQuiz();
     }
 
     pages.forEach(p => {
-        const el = $("#" + p);
-        if (el) el.hidden = p !== page;
+        const el = document.getElementById(p);
+        if (el) {
+            const shouldShow = p === page;
+            el.hidden = !shouldShow;
+            el.style.display = shouldShow ? "block" : "none";
+        }
     });
-    $("#nav").querySelectorAll("a").forEach(a => a.getAttribute("href") === "#" + page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-    if (isProfile)
-        openProfile(h.slice(2));
-    else if ($("#dlg").open)
+
+    $("#nav").querySelectorAll("a").forEach(a => {
+        const active = a.getAttribute("href") === "#" + page;
+        if (active) a.setAttribute("aria-current", "page");
+        else a.removeAttribute("aria-current");
+    });
+
+    if (isProfile) {
+        openProfile(rawHash.slice(2));
+    } else if ($("#dlg") && $("#dlg").open) {
         $("#dlg").close();
+    }
+
+    if (page === "home") renderAuthUI();
     if (page === "covers") {
         renderCoverFilters();
         renderCoverGrid();
     }
-    if (page === "quiz")
-        renderQuiz();
-    if (page === "fanart")
-        renderFanart();
+    if (page === "calendar") {
+        renderCal();
+        renderNotes();
+    }
+    if (page === "quiz") renderQuiz();
+    if (page === "fanart") renderFanart();
 
-    // 탭 전환 시 모바일에서는 상단으로 자연스럽게 스크롤
-    if (!isFirstVisit && !isProfile && isMobile) {
+    if (!isFirstVisit && !isProfile) {
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
 }
 
 window.addEventListener("hashchange", route);
+currentSession = loadSavedSession();
+fetchCalendarNotes();
 renderFilters();
 renderGrid();
 renderCoverFilters();
@@ -636,5 +1257,6 @@ renderNotes();
 renderUpcoming();
 renderQuiz();
 initArtMemberSelect();
+renderAuthUI();
 fetchFanarts();
 route();

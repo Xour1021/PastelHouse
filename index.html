@@ -1,163 +1,175 @@
 <!doctype html>
 <html lang="ko">
-<style>
-@media (max-width: 768px) {
-  body {
-    padding-bottom: 58px !important;
-  }
-
-  .topbar-wrap {
-    position: static !important;
-    padding: 10px 14px 0 !important;
-  }
-
-  .topbar {
-    justify-content: center !important;
-  }
-
-  /* 하단바를 바닥에 빈틈없이 밀착 */
-  #nav {
-    position: fixed !important;
-    top: auto !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    width: 100% !important;
-    margin: 0 !important;
-    transform: none !important;
-    z-index: 99999 !important;
-    display: grid !important;
-    grid-template-columns: repeat(5, 1fr) !important;
-    gap: 2px !important;
-    padding: 6px 6px calc(4px + env(safe-area-inset-bottom)) !important;
-    border-radius: 16px 16px 0 0 !important;
-    border-top: 1px solid rgba(203, 188, 255, 0.35) !important;
-    border-left: none !important;
-    border-right: none !important;
-    border-bottom: none !important;
-    background: #141222 !important;
-    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.5) !important;
-  }
-
-  #nav a {
-    flex-direction: column !important;
-    justify-content: center !important;
-    gap: 2px !important;
-    padding: 4px 2px !important;
-    border-radius: 10px !important;
-    font-size: 9px !important;
-    letter-spacing: 0.02em !important;
-  }
-
-  #nav .nav-ico {
-    display: block !important;
-    width: 18px !important;
-    height: 18px !important;
-  }
-
-  /* 멤버 카드와 팬아트 카드 모두 강제 2열 배치 */
-  #grid .grid,
-  #artGrid.art-grid {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px !important;
-    width: 100% !important;
-  }
-
-  #artGrid .art-card {
-    width: 100% !important;
-    min-width: 0 !important;
-  }
-
-  footer {
-    padding-bottom: 24px !important;
-  }
-}
-</style>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PASTEL HOUSE</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23cbbcff'/%3E%3Cstop offset='100%25' stop-color='%23f49ac2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath fill='%2317122b' d='M32 11l6.1 12.8 14.1 1.9-10.3 9.8 2.6 14L32 42.7 19.5 49.5l2.6-14-10.3-9.8 14.1-1.9z'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23cbbcff'/%3E%3Cstop offset='100%25' stop-color='%23f49ac2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath fill='%2317122b' d='M32 10c2.2 11.4 8.6 17.8 20 20-11.4 2.2-17.8 8.6-20 20-2.2-11.4-8.6-17.8-20-20 11.4-2.2 17.8-8.6 20-20z'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="topbar-wrap">
   <div class="topbar">
-    <a class="brand" href="#members">
-      <span class="brand-mark" aria-hidden="true">★</span>
+    <a class="brand" id="homeLogo" href="#home" aria-label="PASTEL HOUSE 홈으로 이동">
+      <span class="brand-mark" aria-hidden="true">✦</span>
       <span class="brand-name">PASTEL HOUSE</span>
     </a>
+
+    <nav id="nav" aria-label="주요 메뉴">
+      <a href="#home">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>HOME</span>
+      </a>
+      <a href="#members">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.5-4 12.5-4 14 0"/></svg>
+        <span>PROFILE</span>
+      </a>
+      <a href="#covers">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+        <span>COVER</span>
+      </a>
+      <a href="#calendar">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <span>CALENDAR</span>
+      </a>
+      <a href="#quiz">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.3L20 9l-4.3 3.8 1.3 5.7L12 15.5 7 18.5l1.3-5.7L4 9l5.8-.7z"/></svg>
+        <span>RECOMMEND</span>
+      </a>
+      <a href="#fanart">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>
+        <span>FANART</span>
+      </a>
+    </nav>
   </div>
 </header>
 
-<nav id="nav" aria-label="주요 메뉴">
-  <a href="#members">
-    <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.5-4 12.5-4 14 0"/></svg>
-    <span>PROFILE</span>
-  </a>
-  <a href="#covers">
-    <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
-    <span>COVER</span>
-  </a>
-  <a href="#calendar">
-    <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-    <span>CALENDAR</span>
-  </a>
-  <a href="#quiz">
-    <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.3L20 9l-4.3 3.8 1.3 5.7L12 15.5 7 18.5l1.3-5.7L4 9l5.8-.7z"/></svg>
-    <span>RECOMMEND</span>
-  </a>
-  <a href="#fanart">
-    <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>
-    <span>FANART</span>
-  </a>
-</nav>
-
 <div class="page-flow">
-  <section class="hero" id="heroBanner" aria-label="소개 배너">
-    <div class="hero-inner">
-      <div class="hero-copy">
-        <span class="pill-badge accent">★ STELLIVE FAN SPACE</span>
-        <h1>스텔라이브에 빠져들 수 있도록<br>파스텔 하우스</h1>
-        <p class="hero-sub">멤버 프로필, 추천곡·재생목록, 기념일 캘린더, 추천 테스트와 팬아트까지</p>
-        <div class="hero-actions">
-          <a class="btn main" href="#covers">♪ 커버송 보러가기</a>
-          <a class="btn ghost" href="#quiz">취향 테스트</a>
-        </div>
-      </div>
-
-      <div class="hero-official" aria-label="스텔라이브 공식 채널 바로가기">
-        <div class="official-btns">
-          <a class="official-card yt" href="https://www.youtube.com/@stellive_official" target="_blank" rel="noopener noreferrer">
-            <span class="official-ico" aria-hidden="true">▶</span>
-            <span class="official-text">
-              <strong>스텔라이브 공식 유튜브</strong>
-              <small>@stellive_official</small>
-            </span>
-            <span class="official-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="official-card web" href="https://stellive.me/" target="_blank" rel="noopener noreferrer">
-            <span class="official-ico" aria-hidden="true">✦</span>
-            <span class="official-text">
-              <strong>스텔라이브 공식 홈페이지</strong>
-              <small>stellive.me</small>
-            </span>
-            <span class="official-arrow" aria-hidden="true">↗</span>
-          </a>
-        </div>
-        <p class="official-caption">공식 유튜브와 홈페이지도 함께 확인해 보세요 ✨</p>
-      </div>
-    </div>
-  </section>
-
   <main>
-    <section id="members">
+    <section id="home">
+      <div class="hero" id="heroBanner" aria-label="소개 배너">
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <span class="pill-badge accent">★ STELLIVE FAN SPACE</span>
+            <h1>당신이 스텔라이브에 빠져들 수 있도록<br>파스텔 하우스</h1>
+            <p class="hero-sub">멤버 프로필, 추천곡·재생목록, 기념일 캘린더, 추천 테스트와 팬아트까지</p>
+            <div class="hero-actions">
+              <a class="btn main" href="#members">멤버 프로필 보기</a>
+              <a class="btn ghost" href="#covers">♪ 커버송 보러가기</a>
+              <a class="btn ghost" href="#quiz">취향 테스트</a>
+            </div>
+          </div>
+
+          <div class="hero-official" aria-label="스텔라이브 공식 채널 바로가기">
+            <div class="official-btns">
+              <a class="official-card yt" href="https://www.youtube.com/@stellive_official" target="_blank" rel="noopener noreferrer">
+                <span class="official-ico" aria-hidden="true">▶</span>
+                <span class="official-text">
+                  <strong>스텔라이브 공식 유튜브</strong>
+                  <small>@stellive_official</small>
+                </span>
+                <span class="official-arrow" aria-hidden="true">↗</span>
+              </a>
+              <a class="official-card web" href="https://stellive.me/" target="_blank" rel="noopener noreferrer">
+                <span class="official-ico" aria-hidden="true">✦</span>
+                <span class="official-text">
+                  <strong>스텔라이브 공식 홈페이지</strong>
+                  <small>stellive.me</small>
+                </span>
+                <span class="official-arrow" aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <p class="official-caption">공식 유튜브와 홈페이지도 함께 확인해 보세요 ✨</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 일반 회원 로그인 카드 -->
+      <div class="panel home-auth-panel" aria-label="회원 로그인">
+        <div class="auth-top">
+          <div>
+            <h3>회원 로그인 &amp; 계정</h3>
+            <p class="tag" id="authStatus" style="margin:0">로그인하면 팬아트 작가명 자동 입력·내 팬아트 삭제·개인 캘린더 메모를 이용할 수 있어요.</p>
+          </div>
+          <span class="auth-badge" id="authBadge">비로그인</span>
+        </div>
+
+        <div class="auth-form" id="authLoggedOut">
+          <div class="auth-inputs">
+            <input id="authEmail" type="email" placeholder="이메일 주소" aria-label="이메일 주소" autocomplete="email">
+            <div class="pwd-wrap">
+              <input id="authPassword" type="password" placeholder="비밀번호 (6자 이상)" aria-label="비밀번호" autocomplete="current-password">
+              <button class="pwd-toggle" type="button" data-target="authPassword" aria-label="비밀번호 보기" title="비밀번호 보기">👁</button>
+            </div>
+            <input id="authNickname" type="text" placeholder="유저 닉네임 (회원가입 시 작성)" aria-label="유저 이름">
+          </div>
+          <div class="auth-actions">
+            <button class="btn main" id="authLoginBtn" type="button">로그인</button>
+            <button class="btn" id="authSignupBtn" type="button">회원가입</button>
+            <button class="btn ghost" id="authForgotBtn" type="button">비밀번호 찾기</button>
+          </div>
+        </div>
+
+        <div class="auth-logged-in" id="authLoggedIn" hidden>
+          <div class="auth-user-info">
+            <strong id="authUserLabel"></strong>
+            <small id="authUserSub"></small>
+          </div>
+          <div class="auth-actions">
+            <a class="btn" href="#calendar">내 캘린더 보기</a>
+            <a class="btn" href="#fanart">팬아트 가기</a>
+            <button class="btn" id="authLogoutBtn" type="button">로그아웃</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기존 로그인 창 밑 작은 설정 아이콘 버튼 -->
+      <div class="admin-trigger-row">
+        <button class="admin-gear-btn" id="adminGearBtn" type="button" aria-expanded="false" aria-controls="adminAuthPanel" aria-label="관리자 설정 열기" title="관리자 설정">
+          <span>⚙️</span>
+        </button>
+      </div>
+
+      <!-- 설정 아이콘을 눌렀을 때만 펼쳐지는 관리자 로그인 메뉴 -->
+      <div class="panel admin-auth-panel" id="adminAuthPanel" aria-label="관리자 로그인" hidden>
+        <div class="auth-top">
+          <div>
+            <h3>🛡️ 관리자 로그인</h3>
+            <p class="tag" id="adminStatus" style="margin:0">운영자 계정으로 로그인하면 팬아트 갤러리에서 악성·부적절 게시물을 즉시 삭제할 수 있어요.</p>
+          </div>
+          <span class="auth-badge" id="adminBadge">관리자 대기</span>
+        </div>
+
+        <div class="auth-form" id="adminLoggedOut">
+          <div class="auth-inputs">
+            <input id="adminEmail" type="email" placeholder="관리자 이메일" aria-label="관리자 이메일" autocomplete="email">
+            <div class="pwd-wrap">
+              <input id="adminPassword" type="password" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호" autocomplete="current-password">
+              <button class="pwd-toggle" type="button" data-target="adminPassword" aria-label="비밀번호 보기" title="비밀번호 보기">👁</button>
+            </div>
+          </div>
+          <div class="auth-actions">
+            <button class="btn main" id="adminLoginBtn" type="button">관리자 로그인</button>
+          </div>
+        </div>
+
+        <div class="auth-logged-in" id="adminLoggedIn" hidden>
+          <div class="auth-user-info">
+            <strong id="adminUserLabel">관리자 모드 활성화됨</strong>
+            <small id="adminUserSub">팬아트 탭에서 모든 카드의 ✕ 버튼으로 게시물을 관리할 수 있습니다.</small>
+          </div>
+          <div class="auth-actions">
+            <a class="btn main" href="#fanart">팬아트 관리하러 가기</a>
+            <button class="btn" id="adminLogoutBtn" type="button">관리자 로그아웃</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="members" hidden>
       <div class="section-head">
         <div>
           <span class="eyebrow">MEMBER ARCHIVE</span>
@@ -183,9 +195,10 @@
       <div class="section-head">
         <div>
           <span class="eyebrow">ANNIVERSARY &amp; MEMO</span>
-          <h2>기념일 캘린더</h2>
+          <h2>캘린더</h2>
         </div>
       </div>
+      <p class="tag" id="calAccountNotice" style="margin:0 0 12px"></p>
       <div class="panel">
         <div class="calhead">
           <button class="btn" id="prev" type="button" aria-label="이전 달">◀</button>
@@ -198,7 +211,7 @@
         <div class="panel">
           <h3 id="noteTitle">날짜를 선택하세요</h3>
           <div class="row">
-            <input id="noteInput" type="text" placeholder="이 날에 남길 메모 (이 기기에 저장돼요)" aria-label="메모 내용">
+            <input id="noteInput" type="text" placeholder="이 날에 남길 메모" aria-label="메모 내용">
             <button class="btn main" id="noteAdd" type="button">추가</button>
           </div>
           <ul class="plain" id="noteList"></ul>
@@ -219,11 +232,22 @@
           <h2>팬아트 갤러리</h2>
         </div>
       </div>
+
+      <div class="panel" id="fanartAuthBanner">
+        <div class="auth-top">
+          <div>
+            <strong id="fanartAuthTitle" style="font-family:var(--font-display);font-size:15px">로그인 상태 확인 중</strong>
+            <p class="tag" id="fanartAuthDesc" style="margin:2px 0 0">로그인한 닉네임으로 팬아트가 등록되며, 내가 올린 팬아트만 삭제할 수 있어요.</p>
+          </div>
+          <a class="btn main" id="goLoginBtn" href="#home">홈에서 로그인하기</a>
+        </div>
+      </div>
+
       <div class="panel">
         <h3>팬아트 카드 등록하기</h3>
         <div class="art-form">
           <div class="art-row">
-            <input id="artArtist" type="text" placeholder="작가 이름 (예: 쿠리밍)" aria-label="작가 이름">
+            <input id="artArtist" type="text" placeholder="로그인한 닉네임이 자동 입력돼요" aria-label="작가 이름" readonly>
             <select id="artMember" aria-label="멤버 선택">
               <option value="">멤버 선택 (기본 테두리)</option>
             </select>
@@ -248,6 +272,26 @@
 </div>
 
 <dialog id="dlg" aria-label="멤버 상세 정보"></dialog>
+
+<dialog id="resetPwdDlg" aria-label="새 비밀번호 설정">
+  <div class="dlg-head">
+    <div>
+      <h2 style="margin:0">새 비밀번호 설정</h2>
+      <div class="tag">앞으로 사용할 새 비밀번호(6자 이상)를 입력해 주세요.</div>
+    </div>
+    <button type="button" class="dlg-x" id="closeResetDlgBtn" aria-label="닫기">✕</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+    <div class="pwd-wrap">
+      <input id="newPasswordInput" type="password" placeholder="새 비밀번호 (6자 이상)" aria-label="새 비밀번호">
+      <button class="pwd-toggle" type="button" data-target="newPasswordInput" aria-label="비밀번호 보기">👁</button>
+    </div>
+    <p class="tag" id="resetPwdStatus" style="margin:0"></p>
+    <div class="row" style="margin-top:4px">
+      <button class="btn main" id="confirmNewPwdBtn" type="button">비밀번호 변경 완료</button>
+    </div>
+  </div>
+</dialog>
 
 <footer>
   PASTEL HOUSE · 스텔라이브 비공식 팬페이지 · 팬메이드 아카이브
