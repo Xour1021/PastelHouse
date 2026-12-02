@@ -155,7 +155,7 @@ function renderCoverGrid() {
               </div>
               <div class="cover-title-wrap">
                 <strong class="cover-member">${escHtml(m.name)}</strong>
-                <span class="cover-sub">cover songs</span>
+                <span class="cover-sub">songs</span>
               </div>
             </div>
             <div class="cover-btns">
