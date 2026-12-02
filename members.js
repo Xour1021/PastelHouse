@@ -1,107 +1,98 @@
+// 멤버 정보 파일: 여기만 고치면 프로필, 달력, 테스트에 모두 반영돼요.
+
+// bd: 생일 "월-일", dmd: 데뷔 기념일 "월-일" (정확히 아는 경우만), debut: 화면에 보일 데뷔일 글자
+// video: 데뷔 영상 직접 링크
 const GEN = {e:"Everys",u:"Universe",c:"Cliché",a:"Abyss",x:"Special"};
 
 const M = [
- {id:"yuni",name:"아야츠노 유니",en:"Ayatsuno Yuni",g:"e",bd:"05-21",debut:"2023.01.08",fan:"아르냥 ☪️🤍",video:"https://www.youtube.com/watch?v=xwK9s3dKZYg&t=7s",outfits:[["기본","images/yuni/basic.png"],["사복","images/yuni/casual.jpeg"],["교복","images/yuni/school.jpg"],["수영복","images/yuni/swimsuit.jpg"],["할로윈","images/yuni/halloween.jpeg"],["한복","images/yuni/hanbok.jpeg"],["3D","images/yuni/3d.jpeg"],["아르냥","images/yuni/arn.jpeg"]],tags:["lively","chaos","playful"]},
- {id:"huya",name:"사키하네 후야",en:"Sakihane Huya",g:"e",bd:"07-07",debut:"2025.09.20 (편입)",dmd:"09-20",fan:"바쿠 💜🐲",video:"https://www.youtube.com/watch?v=KRVjucBtzeg",outfits:[["기본","images/huya/basic.png"],["수영복","images/huya/swimsuit.jpeg"],["잠옷","images/huya/cs.jpeg"],["할로윈","images/huya/hw.jpeg"],["바쿠","images/huya/baku.jpeg"]],tags:["cool","chaos","bold"]},
- {id:"hina",name:"시라유키 히나",en:"Shirayuki Hina",g:"u",bd:"01-05",debut:"2023.06.10",dmd:"06-10",fan:"해둥이 🎀❄",video:"https://www.youtube.com/watch?v=0bNhK439WXI&t=2s",outfits:[["기본","images/hina/basic.png"],["청초 의상","images/hina/cungcho.jpeg"],["사복","images/hina/casual.jpeg"],["수영복","images/hina/swimsuit.jpeg"],["할로윈","images/hina/halloween.jpeg"],["한복","images/hina/hanbok.jpeg"],["해둥이","images/hina/hd.png"]],tags:["calm","sweet","dreamy"]},
- {id:"mashiro",name:"네네코 마시로",en:"Neneko Mashiro",g:"u",bd:"02-22",debut:"2023.06.10",dmd:"06-19",fan:"마로 🧇🥛",video:"https://www.youtube.com/watch?v=_1z4AhxlI-I",outfits:[["기본","images/mashiro/basic.png"],["사복","images/mashiro/casual.jpeg"],["한복","images/mashiro/hanbok.jpeg"],["메이드","images/mashiro/maid.jpeg"],["수영복","images/mashiro/swimsuit.jpeg"],["마로","images/mashiro/maro.jpeg"]],tags:["sweet","calm","warm"]},
- {id:"lize",name:"아카네 리제",en:"Akane Lize",g:"u",bd:"10-01",debut:"2023.06.11",dmd:"06-11",fan:"피엔나 🍷🩸",video:"https://stellive.me/lize",outfits:[["기본","images/lize/basic.png"],["잠옷","images/lize/casual.jpeg"],["섹시 의상","images/lize/sexy.jpeg"],["한복","images/lize/hanbok.jpeg"],["수영복","images/lize/swimsuit.jpeg"],["할로윈","images/lize/halloween.jpeg"],["피엔나","images/lize/pn.jpg"]],tags:["cool","calm","sharp"]},
- {id:"tabi",name:"아라하시 타비",en:"Arahashi Tabi",g:"u",bd:"09-07",debut:"2023.06.10~11",fan:"뿡댕이 🧭🌊",video:"https://www.youtube.com/watch?v=IBLeCqhVf28",outfits:[["기본","images/tabi/basic.png"],["사복","images/tabi/casual.jpeg"],["잠옷","images/tabi/sleep.jpeg"],["기욤의상","images/tabi/cute.jpeg"],["한복","images/tabi/hanbok.jpeg"],["수영복","images/tabi/swimsuit.png"],["할로윈","images/tabi/halloween.jpg"],["뿡댕이","images/tabi/bb.png"]],tags:["lively","playful","warm"]},
- {id:"shibuki",name:"텐코 시부키",en:"Tenko Shibuki",g:"c",bd:"03-21",debut:"2024.05.18",fan:"이나리 ⛩️🕹",video:"https://www.youtube.com/watch?v=MxakDlTIz20",outfits:[["기본","images/shibuki/basic.png"],["사복","images/shibuki/casual.png"],["한복","images/shibuki/hanbok.jpg"],["수영복","images/shibuki/ss.png"],["할로윈","images/shibuki/hw.jpg"],["이나리","images/shibuki/ir.png"]],tags:["cool","sharp","bold"]},
- {id:"rin",name:"아오쿠모 린",en:"Aokumo Rin",g:"c",bd:"05-03",debut:"2024.05.18",fan:"쿠리미 ☁️🛼",video:"https://www.youtube.com/watch?v=QORdR7Eursg&t=375s",outfits:[["기본","images/rin/basic.png"],["멋쨍이 의상","images/rin/cool.jpeg"],["사복","images/rin/cs.png"],["한복","images/rin/hb.jpeg"],["수영복","images/rin/ss.jpeg"],["할로윈","images/rin/hw.jpeg"],["쿠리미","images/rin/curim.jpeg"]],tags:["lively","sweet","playful"]},
- {id:"nana",name:"하나코 나나",en:"Hanako Nana",g:"c",bd:"08-07",debut:"2024.05.19",dmd:"05-19",fan:"페토 🔫🐰",video:"https://www.youtube.com/watch?v=F3Oi9iBFz7o",outfits:[["기본","images/nana/basic.png"],["섹시 의상","images/nana/sx.jpeg"],["사복","images/nana/cs.jpeg"],["한복","images/nana/hb.jpeg"],["수영복","images/nana/ss.jpeg"],["할로윈","images/nana/hw.jpeg"],["페토","images/nana/pt.jpeg"]],tags:["bold","chaos","playful"]},
- {id:"riko",name:"유즈하 리코",en:"Yuzuha Riko",g:"c",bd:"04-13",debut:"2024.05.19",dmd:"05-19",fan:"치코 ⚔️🍀",video:"https://www.youtube.com/watch?v=F3Oi9iBFz7o",outfits:[["기본","images/riko/basic.png"],["사복","images/riko/cs.jpeg"],["잠옷","images/riko/sl.jpeg"],["한복","images/riko/hb.jpeg"],["수영복","images/riko/ss.jpeg"],["할로윈","images/riko/hw.jpeg"],["치코","images/riko/chiko.jpeg"]],tags:["lively","sweet","warm"]},
- {id:"toa",name:"시즈키 토아",en:"Shizuki Toa",g:"a",bd:"11-22",debut:"2026.10.17",dmd:"10-17",fan:"부마 🩷🪦",video:"https://www.youtube.com/watch?v=YUD_TY5Sja4",outfits:[["기본","images/toa/basic.png"]],tags:["calm","dreamy","sharp"]},
- {id:"rang",name:"코가네 랑",en:"Cogane Rang",g:"a",bd:"08-22",debut:"2026.10.17",fan:"호치 🐯",video:"https://www.youtube.com/watch?v=DKwAoyid-b0",outfits:[["기본","images/rang/basic.png"]],tags:["cool","bold","lively"]},
- {id:"hiyori",name:"하나요 히요리",en:"Hanayo Hiyori",g:"a",bd:"03-31",debut:"2026.10.18",fan:"도리 👻🌸",video:"https://www.youtube.com/watch?v=Mj0QTMXlbHw",outfits:[["기본","images/hiyori/basic.png"]],tags:["calm","dreamy","warm"]},
- {id:"mary",name:"토키노 메리",en:"Tokino Mary",g:"a",bd:"06-13",debut:"2026.10.18",fan:"단추 🪡🧸",video:"https://www.youtube.com/watch?v=q4ABdGflPbc",outfits:[["기본","images/mary/basic.png"]],tags:["chaos","dreamy","playful"]},
- {id:"kanna",name:"아이리 칸나",en:"Airi Kanna",g:"x",role:"졸업생 (2024.12.02 졸업)",debut:"2023.01.07",fan:"비늘이 🐉💎",dmd:"01-07",video:"https://www.youtube.com/watch?v=Ng_eHSFDENY",outfits:[["기본","images/kanna/basic.jpeg"],["잠옷","images/kanna/sl.jpeg"],["한복","images/kanna/hb.jpeg"],["교복","images/kanna/sch.jpeg"],["비늘이","images/kanna/bn.jpg"]],note:"1기 미스틱으로 데뷔했고 2024년 12월 2일 졸업했어요.",tags:["cool","warm","dreamy"]},
- {id:"gangji",name:"강지",en:"Gangji",g:"x",role:"사장 (스텔라이브 설립자)",debut:"아프리카TV 첫 방송 2012.11.27",video:"https://www.youtube.com/watch?v=oSn5FeYZy0c",outfits:[["기본","images/gang/basic.png"],["생일","images/gang/bir.jpg"],["사복","images/gang/cs.jpeg"],["사복2","images/gang/cs2.png"],["한복","images/gang/hb.jpeg"],["메이드","images/gang/maid.png"],["잠옷","images/gang/sl.png"],["교복","images/gang/sch.png"]],note:"스텔라이브를 만든 사장이자 스트리머예요. 스텔라이브는 2022년 12월 28일 설립됐어요.",tags:["sharp","bold","warm"]}
+ {id:"yuni",name:"아야츠노 유니",en:"Ayatsuno Yuni",g:"e",bd:"05-21",debut:"2023.01.08",fan:"아르냥 ☪️🤍",video:"https://www.youtube.com/watch?v=xwK9s3dKZYg&t=7s",outfits:[["기본","images/yuni/basic.png"],["사복","images/yuni/casual.jpeg"],["교복","images/yuni/school.jpg"],["수영복","images/yuni/swimsuit.jpg"],["할로윈","images/yuni/halloween.jpeg"],["한복","images/yuni/hanbok.jpeg"],["3D","images/yuni/3d.jpeg"],["아르냥","images/yuni/arn.jpeg"]],tags:["playful","chaos","lively"],desc:"통통 튀는 텐션과 예측불가 입담으로 보고 있으면 웃음이 터지는 방송"},
+ {id:"huya",name:"사키하네 후야",en:"Sakihane Huya",g:"e",bd:"07-07",debut:"2025.09.20 (편입)",dmd:"09-20",fan:"바쿠 💜🐲",video:"https://www.youtube.com/watch?v=KRVjucBtzeg",outfits:[["기본","images/huya/basic.png"],["수영복","images/huya/swimsuit.jpeg"],["잠옷","images/huya/cs.jpeg"],["할로윈","images/huya/hw.jpeg"],["바쿠","images/huya/baku.jpeg"]],tags:["cool","chaos","bold"],desc:"쿨한 첫인상 뒤에 엉뚱하고 거침없는 매력이 터지는 반전 방송"},
+ {id:"hina",name:"시라유키 히나",en:"Shirayuki Hina",g:"u",bd:"01-05",debut:"2023.06.10",dmd:"06-10",fan:"해둥이 🎀❄",video:"https://www.youtube.com/watch?v=0bNhK439WXI&t=2s",outfits:[["기본","images/hina/basic.png"],["청초 의상","images/hina/cungcho.jpeg"],["사복","images/hina/casual.jpeg"],["수영복","images/hina/swimsuit.jpeg"],["할로윈","images/hina/halloween.jpeg"],["한복","images/hina/hanbok.jpeg"],["해둥이","images/hina/hd.png"]],tags:["calm","dreamy","sweet"],desc:"청아한 노래와 차분하고 다정한 분위기로 힐링하기 좋은 방송"},
+ {id:"mashiro",name:"네네코 마시로",en:"Neneko Mashiro",g:"u",bd:"02-22",debut:"2023.06.10",dmd:"06-19",fan:"마로 🧇🥛",video:"https://www.youtube.com/watch?v=_1z4AhxlI-I",outfits:[["기본","images/mashiro/basic.png"],["사복","images/mashiro/casual.jpeg"],["한복","images/mashiro/hanbok.jpeg"],["메이드","images/mashiro/maid.jpeg"],["수영복","images/mashiro/swimsuit.jpeg"],["마로","images/mashiro/maro.jpeg"]],tags:["sweet","warm","calm"],desc:"포근하고 다정한 리액션으로 하루 피로가 사르르 녹는 방송"},
+ {id:"lize",name:"아카네 리제",en:"Akane Lize",g:"u",bd:"10-01",debut:"2023.06.11",dmd:"06-11",fan:"피엔나 🍷🩸",video:"https://stellive.me/lize",outfits:[["기본","images/lize/basic.png"],["잠옷","images/lize/casual.jpeg"],["섹시 의상","images/lize/sexy.jpeg"],["한복","images/lize/hanbok.jpeg"],["수영복","images/lize/swimsuit.jpeg"],["할로윈","images/lize/halloween.jpeg"],["피엔나","images/lize/pn.jpg"]],tags:["cool","sharp","playful"],desc:"도도하고 세련된 분위기 속에 허당미와 놀리는 맛이 살아 있는 방송"},
+ {id:"tabi",name:"아라하시 타비",en:"Arahashi Tabi",g:"u",bd:"09-07",debut:"2023.06.10~11",fan:"뿡댕이 🧭🌊",video:"https://www.youtube.com/watch?v=IBLeCqhVf28",outfits:[["기본","images/tabi/basic.png"],["사복","images/tabi/casual.jpeg"],["잠옷","images/tabi/sleep.jpeg"],["기욤의상","images/tabi/cute.jpeg"],["한복","images/tabi/hanbok.jpeg"],["수영복","images/tabi/swimsuit.png"],["할로윈","images/tabi/halloween.jpg"],["뿡댕이","images/tabi/bb.png"]],tags:["lively","playful","warm"],desc:"장난기 가득한 에너지와 친근한 티키타카로 같이 놀기 좋은 방송"},
+ {id:"shibuki",name:"텐코 시부키",en:"Tenko Shibuki",g:"c",bd:"03-21",debut:"2024.05.18",fan:"이나리 ⛩️🕹",video:"https://www.youtube.com/watch?v=MxakDlTIz20",outfits:[["기본","images/shibuki/basic.png"],["사복","images/shibuki/casual.png"],["한복","images/shibuki/hanbok.jpg"],["수영복","images/shibuki/ss.png"],["할로윈","images/shibuki/hw.jpg"],["이나리","images/shibuki/ir.png"]],tags:["sharp","playful","sweet"],desc:"탄탄한 게임 실력에 귀여운 리액션과 놀리는 맛까지 가득한 방송"},
+ {id:"rin",name:"아오쿠모 린",en:"Aokumo Rin",g:"c",bd:"05-03",debut:"2024.05.18",fan:"쿠리미 ☁️🛼",video:"https://www.youtube.com/watch?v=QORdR7Eursg&t=375s",outfits:[["기본","images/rin/basic.png"],["멋쨍이 의상","images/rin/cool.jpeg"],["사복","images/rin/cs.png"],["한복","images/rin/hb.jpeg"],["수영복","images/rin/ss.jpeg"],["할로윈","images/rin/hw.jpeg"],["쿠리미","images/rin/curim.jpeg"]],tags:["lively","sweet","dreamy"],desc:"맑고 시원한 에너지와 통통 튀는 귀여움으로 기분까지 환해지는 방송"},
+ {id:"nana",name:"하나코 나나",en:"Hanako Nana",g:"c",bd:"08-07",debut:"2024.05.19",dmd:"05-19",fan:"페토 🔫🐰",video:"https://www.youtube.com/watch?v=F3Oi9iBFz7o",outfits:[["기본","images/nana/basic.png"],["섹시 의상","images/nana/sx.jpeg"],["사복","images/nana/cs.jpeg"],["한복","images/nana/hb.jpeg"],["수영복","images/nana/ss.jpeg"],["할로윈","images/nana/hw.jpeg"],["페토","images/nana/pt.jpeg"]],tags:["bold","chaos","playful"],desc:"거침없는 입담과 화끈한 텐션으로 채팅창 티키타카가 폭발하는 방송"},
+ {id:"riko",name:"유즈하 리코",en:"Yuzuha Riko",g:"c",bd:"04-13",debut:"2024.05.19",dmd:"05-19",fan:"치코 ⚔️🍀",video:"https://www.youtube.com/watch?v=F3Oi9iBFz7o",outfits:[["기본","images/riko/basic.png"],["사복","images/riko/cs.jpeg"],["잠옷","images/riko/sl.jpeg"],["한복","images/riko/hb.jpeg"],["수영복","images/riko/ss.jpeg"],["할로윈","images/riko/hw.jpeg"],["치코","images/riko/chiko.jpeg"]],tags:["lively","warm","bold"],desc:"씩씩하고 밝은 에너지와 다정한 소통으로 응원하고 싶어지는 방송"},
+ {id:"toa",name:"시즈키 토아",en:"Shizuki Toa",g:"a",bd:"11-22",debut:"2026.10.17",dmd:"10-17",fan:"부마 🩷🪦",video:"https://www.youtube.com/watch?v=YUD_TY5Sja4",outfits:[["기본","images/toa/basic.png"]],tags:["dreamy","cool","calm"],desc:"신비롭고 차분한 톤과 감성적인 무드로 밤에 빠져들기 좋은 방송"},
+ {id:"rang",name:"코가네 랑",en:"Cogane Rang",g:"a",bd:"08-22",debut:"2026.10.17",fan:"호치 🐯",video:"https://www.youtube.com/watch?v=DKwAoyid-b0",outfits:[["기본","images/rang/basic.png"]],tags:["bold","lively","sharp"],desc:"당당하고 시원시원한 추진력과 쾌활한 에너지가 돋보이는 방송"},
+ {id:"hiyori",name:"하나요 히요리",en:"Hanayo Hiyori",g:"a",bd:"03-31",debut:"2026.10.18",fan:"도리 👻🌸",video:"https://www.youtube.com/watch?v=Mj0QTMXlbHw",outfits:[["기본","images/hiyori/basic.png"]],tags:["dreamy","sweet","warm"],desc:"몽글몽글하고 포근한 감성으로 조용히 곁에 두고 싶은 방송"},
+ {id:"mary",name:"토키노 메리",en:"Tokino Mary",g:"a",bd:"06-13",debut:"2026.10.18",fan:"단추 🪡🧸",video:"https://www.youtube.com/watch?v=q4ABdGflPbc",outfits:[["기본","images/mary/basic.png"]],tags:["chaos","dreamy","playful"],desc:"독특한 세계관과 엉뚱한 장난기로 볼수록 빠져드는 개성 만점 방송"},
+ {id:"kanna",name:"아이리 칸나",en:"Airi Kanna",g:"x",role:"졸업생 (2024.12.02 졸업)",debut:"2023.01.07",fan:"비늘이 🐉💎",dmd:"01-07",video:"https://www.youtube.com/watch?v=Ng_eHSFDENY",outfits:[["기본","images/kanna/basic.jpeg"],["잠옷","images/kanna/sl.jpeg"],["한복","images/kanna/hb.jpeg"],["교복","images/kanna/sch.jpeg"],["비늘이","images/kanna/bn.jpg"]],note:"1기 미스틱으로 데뷔했고 2024년 12월 2일 졸업했어요.",tags:["cool","dreamy","warm"],desc:"압도적인 보컬 감성과 따뜻한 진심이 여운처럼 남는 방송"},
+ {id:"gangji",name:"강지",en:"Gangji",g:"x",role:"사장 (스텔라이브 설립자)",debut:"아프리카TV 첫 방송 2012.11.27",video:"https://www.youtube.com/watch?v=oSn5FeYZy0c",outfits:[["기본","images/gang/basic.png"],["생일","images/gang/bir.jpg"],["사복","images/gang/cs.jpeg"],["사복2","images/gang/cs2.png"],["한복","images/gang/hb.jpeg"],["메이드","images/gang/maid.png"],["잠옷","images/gang/sl.png"],["교복","images/gang/sch.png"]],note:"스텔라이브를 만든 사장이자 스트리머예요. 스텔라이브는 2022년 12월 28일 설립됐어요.",tags:["sharp","bold","warm"],desc:"노련한 진행과 현실감 넘치는 입담으로 시간 순삭되는 방송"}
 ];
 
-// 취향 테스트 (7문항 · 선택지 5개씩)
+// 취향 테스트 ("이런 방송을 보고 싶다" 중심 · 7문항 · 선택지 5개씩)
 const Q = [
  {
-  q:"쉬는 날 오후, 가장 끌리는 시간은?",
+  q:"선호하는 방송의 분위기는?",
   o:[
-   ["방 안에서 조용히 영화·애니 몰아보기",["calm","dreamy"]],
-   ["친구들과 핫플이나 맛집 투어 나가기",["lively","warm"]],
-   ["즉흥적으로 처음 해보는 취미 도전하기",["chaos","bold"]],
-   ["정성껏 간식 만들거나 주변 사람 챙기기",["sweet","warm"]],
-   ["혼자 카페에서 음악 들으며 감성 충전하기",["calm","sharp"]]
+   ["노래나 잡담 들으며 마음 편히 쉬는 방송",["calm","dreamy"]],
+   ["웃음이 끊이지 않고 신나게 달리는 방송",["lively","playful"]],
+   ["멋지고 임팩트 있는 순간이 많은 방송",["cool","bold"]],
+   ["다정하게 챙겨주고 포근하게 맞아주는 방송",["sweet","warm"]],
+   ["어디로 튈지 몰라 눈을 뗄 수 없는 방송",["chaos","dreamy"]]
   ]
  },
  {
-  q:"방송에서 가장 보고 싶은 콘텐츠는?",
+  q:"보고싶은 콘텐츠는?",
   o:[
-   ["노래·ASMR 등 잔잔하고 감성적인 방송",["calm","dreamy"]],
-   ["텐션 끌어올리는 합방·파티 게임 방송",["lively","playful"]],
-   ["실력이나 카리스마가 돋보이는 승부 콘텐츠",["cool","sharp"]],
-   ["예상치 못한 전개와 드립이 터지는 토크",["chaos","playful"]],
-   ["따뜻한 리액션과 소통이 중심인 잡담 방송",["sweet","warm"]]
+   ["게임 실력도 좋고 놀리는 맛도 있는 티키타카 방송",["sharp","playful"]],
+   ["여러 명이 북적이며 텐션 폭발하는 합방·파티 게임",["lively","bold"]],
+   ["잔잔한 음악·노래로 감성 충전하는 방송",["dreamy","calm"]],
+   ["기상천외한 아이디어와 돌발 상황이 터지는 방송",["chaos","playful"]],
+   ["소소하게 일상을 나누며 다정하게 소통하는 방송",["warm","sweet"]]
   ]
  },
  {
-  q:"끌리는 분위기나 색감은?",
+  q:"멤버가 이런 말투, 리액션이었으면 좋겠다?",
   o:[
-   ["포근하고 말랑말랑한 파스텔·따뜻한 톤",["sweet","warm"]],
-   ["몽환적이고 신비로운 새벽·별빛 분위기",["dreamy","calm"]],
-   ["선명하고 세련된 도회적·쿨한 분위기",["cool","sharp"]],
-   ["톡톡 튀고 에너지 넘치는 비비드한 느낌",["lively","bold"]],
-   ["독특하고 개성 강한 나만의 세계관",["chaos","dreamy"]]
+   ["귀엽고 장난기 많아서 자꾸 놀리고 싶어지는 반응",["playful","sweet"]],
+   ["나긋나긋하고 차분하게 마음을 풀어주는 말투",["calm","warm"]],
+   ["화끈하고 당당해서 기분까지 시원해지는 텐션",["bold","lively"]],
+   ["시크한 척하지만 센스 있게 받아치는 말투",["cool","sharp"]],
+   ["신비롭고 독특해서 여운이 남는 분위기",["dreamy","cool"]]
   ]
  },
  {
-  q:"가까운 사이가 된다면 어떤 케미가 좋을까?",
+  q:"자기 전에 보기 좋을 것 같은 방송은?",
   o:[
-   ["고민을 차분히 들어주고 다독여주는 사이",["sweet","calm"]],
-   ["티격태격 장난치며 웃음 끊이지 않는 사이",["playful","chaos"]],
-   ["중요할 때 든든하게 중심 잡아주는 사이",["cool","sharp"]],
-   ["같이 있으면 텐션이 자동으로 올라가는 사이",["lively","bold"]],
-   ["말하지 않아도 결이 잘 통하는 편안한 사이",["warm","dreamy"]]
+   ["조명 낮추고 잔잔하게 감성 적시기 좋은 방송",["dreamy","calm"]],
+   ["새벽 감성 살리면서 속 깊은 얘기 나누는 방송",["calm","warm"]],
+   ["시간 가는 줄 모르고 수다 떨며 웃는 방송",["warm","playful"]],
+   ["뜬금없는 드립과 엉뚱함으로 잠이 깨는 방송",["chaos","lively"]],
+   ["세련되고 차분한 무드로 깔끔하게 흘러가는 방송",["cool","sweet"]]
   ]
  },
  {
-  q:"새로운 일이나 계획을 대하는 스타일은?",
+  q:"'얘가 이래서 좋다니까..'라는 매력을 느끼는 포인트는?",
   o:[
-   ["꼼꼼하게 조사하고 차근차근 준비한다",["calm","sharp"]],
-   ["일단 해보고 부딪히며 흐름을 탄다",["bold","chaos"]],
-   ["분위기를 즐기며 주변과 함께 맞춰간다",["warm","lively"]],
-   ["나만의 아이디어와 감각으로 새롭게 꾸민다",["dreamy","playful"]],
-   ["상대방이 편하도록 배려하며 조율한다",["sweet","warm"]]
+   ["예상치 못한 한마디로 판을 뒤집을 때",["chaos","bold"]],
+   ["상대를 배려하고 분위기를 부드럽게 감쌀 때",["sweet","warm"]],
+   ["게임이나 승부에서 실력·카리스마가 폭발할 때",["sharp","bold"]],
+   ["귀여운 리액션과 센스 있는 티키타카가 터질 때",["playful","sweet"]],
+   ["나만의 세계관과 감성이 꽉 차 있을 때",["dreamy","cool"]]
   ]
  },
  {
-  q:"선물이나 응원을 건넬 때 더 어울리는 방식은?",
+  q:"채팅으로 멤버와 소통한다면?",
   o:[
-   ["실용적이고 센스 있는 아이템 챙겨주기",["sharp","cool"]],
-   ["진심이 담긴 긴 편지와 따뜻한 말 건네기",["sweet","warm"]],
-   ["깜짝 이벤트나 웃음 주는 서프라이즈 준비",["playful","chaos"]],
-   ["함께 맛있는 거 먹으며 시간 보내기",["lively","warm"]],
-   ["여운 남는 노래나 작품 추천해주기",["dreamy","calm"]]
+   ["서로 놀리고 장난치며 밈을 만들어가는 놀이",["playful","chaos"]],
+   ["응원하고 박수 치며 함께 신나게 달리는 응원전",["lively","bold"]],
+   ["조용히 지켜보다가 가끔씩 다정하게 호응하는 시간",["calm","sweet"]],
+   ["재치 있는 드립과 센스 있는 한 줄로 티키타카하기",["sharp","cool"]],
+   ["여운 남는 감상이나 따뜻한 마음을 나누는 대화",["warm","dreamy"]]
   ]
  },
  {
-  q:"나를 한 줄로 표현한다면?",
+  q:"가장 끌리는 방송의 한 줄 느낌은?",
   o:[
-   ["조용하지만 속이 깊고 여운이 남는 사람",["calm","dreamy"]],
-   ["밝고 유쾌해서 주변 공기까지 환해지는 사람",["lively","playful"]],
-   ["당당하고 결단력 있어 믿음직한 사람",["bold","sharp"]],
-   ["다정하고 섬세해서 챙김을 주는 사람",["sweet","warm"]],
-   ["자유롭고 예측불가한 매력을 가진 사람",["chaos","cool"]]
+   ["포근하고 다정한 안식처 같은 방송",["sweet","warm"]],
+   ["유쾌하고 활기찬 에너지 충전소 같은 방송",["lively","playful"]],
+   ["실력과 센스, 귀여움까지 다 갖춘 매력 만점 방송",["sharp","playful"]],
+   ["엉뚱하고 신비로운 매력으로 가득한 방송",["chaos","dreamy"]],
+   ["쿨하고 당당한 카리스마로 시선을 끄는 방송",["cool","bold"]]
   ]
  }
 ];
-
-const TXT = {
- calm:"차분하고 잔잔한 매력",
- lively:"활발하고 에너지 넘치는 매력",
- cool:"쿨하고 세련된 매력",
- sweet:"다정하고 포근한 매력",
- chaos:"엉뚱하고 예측불가한 매력",
- warm:"따뜻하고 정이 많은 매력",
- sharp:"이성적이고 센스 있는 매력",
- playful:"장난기 많고 유쾌한 매력",
- dreamy:"몽환적이고 감성적인 매력",
- bold:"대담하고 카리스마 있는 매력"
-};

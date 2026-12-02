@@ -43,8 +43,7 @@ function tryNext(img) {
     if (img.dataset.base && i < EXTS.length) {
         img.dataset.i = i;
         img.src = img.dataset.base + "." + EXTS[i];
-    }
-    else {
+    } else {
         (img.closest(".th") || img).remove();
     }
 }
@@ -59,15 +58,13 @@ function gallery(m) {
 function wireGallery() {
     const big = $("#big");
     const show = b => { big.src = b.querySelector("img").src; big.hidden = false; $("#ltr").hidden = true; $("#cap").textContent = b.dataset.l; $("#thumbs").querySelectorAll(".th").forEach(x => x.setAttribute("aria-pressed", String(x === b))); };
-    $("#thumbs").querySelectorAll(".th").forEach(b => { b.onclick = () => show(b); b.querySelector("img").addEventListener("load", () => { if (big.hidden)
-        show(b); }); });
+    $("#thumbs").querySelectorAll(".th").forEach(b => { b.onclick = () => show(b); b.querySelector("img").addEventListener("load", () => { if (big.hidden) show(b); }); });
 }
 
 // 멤버 프로필 창 열기
 function openProfile(id) {
     const m = byId(id);
-    if (!m)
-        return;
+    if (!m) return;
     const rows = [["소속", GEN[m.g]], ["영문명", m.en], ["생일", bdText(m)], ["데뷔", m.debut], m.role ? ["역할", m.role] : null, m.fan ? ["팬 이름", m.fan] : null].filter(Boolean);
     $("#dlg").innerHTML = `<h2 style="margin:0">${m.name}</h2><div class="tag">${m.en}</div>${gallery(m)}
   <dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>
@@ -75,39 +72,30 @@ function openProfile(id) {
   <div class="row"><a class="btn main" href="${videoUrl(m)}" target="_blank" rel="noopener">${m.id === "gangji" ? "유튜브에서 찾아보기" : "데뷔 영상 보기"}</a><button class="btn" id="closeBtn">닫기</button></div>`;
     wireGallery();
     $("#closeBtn").onclick = () => $("#dlg").close();
-    if (!$("#dlg").open)
-        $("#dlg").showModal();
+    if (!$("#dlg").open) $("#dlg").showModal();
 }
-$("#dlg").addEventListener("close", () => { if (location.hash.startsWith("#m-"))
-    location.hash = "members"; });
+$("#dlg").addEventListener("close", () => { if (location.hash.startsWith("#m-")) location.hash = "members"; });
 
 // ===== 달력 =====
 
 const today = new Date();
-
 let cy = today.getFullYear(), cm = today.getMonth(), sel = null;
 
 let notes = {};
 try {
     notes = JSON.parse(localStorage.getItem("stellive-notes") || "{}");
-}
-catch (e) {
+} catch (e) {
     notes = {};
 }
 
-function saveNotes() { try {
-    localStorage.setItem("stellive-notes", JSON.stringify(notes));
-}
-catch (e) { } }
+function saveNotes() { try { localStorage.setItem("stellive-notes", JSON.stringify(notes)); } catch (e) { } }
 
 // 특정 날짜(월-일)의 생일과 데뷔 기념일 찾기
 function eventsOn(md) {
     const ev = [];
     M.forEach(m => {
-        if (m.bd === md)
-            ev.push({ t: "🎂 " + m.name.split(" ").pop(), g: m.g, full: m.name + " 생일" });
-        if (m.dmd === md)
-            ev.push({ t: "🎬 " + m.name.split(" ").pop(), g: m.g, full: m.name + " 데뷔 기념일" });
+        if (m.bd === md) ev.push({ t: "🎂 " + m.name.split(" ").pop(), g: m.g, full: m.name + " 생일" });
+        if (m.dmd === md) ev.push({ t: "🎬 " + m.name.split(" ").pop(), g: m.g, full: m.name + " 데뷔 기념일" });
     });
     return ev;
 }
@@ -117,8 +105,7 @@ function renderCal() {
     $("#monthTitle").textContent = cy + "년 " + (cm + 1) + "월";
     const first = new Date(cy, cm, 1).getDay(), days = new Date(cy, cm + 1, 0).getDate();
     let h = ["일", "월", "화", "수", "목", "금", "토"].map(d => `<div class="dow">${d}</div>`).join("");
-    for (let i = 0; i < first; i++)
-        h += "<div></div>";
+    for (let i = 0; i < first; i++) h += "<div></div>";
     for (let d = 1; d <= days; d++) {
         const md = pad(cm + 1) + "-" + pad(d), key = cy + "-" + md;
         const isToday = key === today.getFullYear() + "-" + pad(today.getMonth() + 1) + "-" + pad(today.getDate());
@@ -141,8 +128,7 @@ function renderNotes() {
     const evs = eventsOn(mo + "-" + d).map(e => `<li><span>${e.full}</span></li>`).join("");
     const mine = (notes[sel] || []).map((n, i) => `<li><span>📝 ${n}</span><button class="btn" data-i="${i}" aria-label="메모 삭제">삭제</button></li>`).join("");
     $("#noteList").innerHTML = (evs + mine) || "<li><span>등록된 기념일이나 메모가 없어요.</span></li>";
-    $("#noteList").querySelectorAll("button").forEach(b => b.onclick = () => { notes[sel].splice(Number(b.dataset.i), 1); if (!notes[sel].length)
-        delete notes[sel]; saveNotes(); renderCal(); renderNotes(); });
+    $("#noteList").querySelectorAll("button").forEach(b => b.onclick = () => { notes[sel].splice(Number(b.dataset.i), 1); if (!notes[sel].length) delete notes[sel]; saveNotes(); renderCal(); renderNotes(); });
 }
 $("#noteAdd").onclick = () => {
     const v = $("#noteInput").value.trim();
@@ -150,46 +136,44 @@ $("#noteAdd").onclick = () => {
         $("#noteTitle").textContent = "먼저 달력에서 날짜를 눌러 주세요";
         return;
     }
-    if (!v)
-        return;
+    if (!v) return;
     (notes[sel] = notes[sel] || []).push(v);
     $("#noteInput").value = "";
     saveNotes();
     renderCal();
     renderNotes();
 };
-$("#prev").onclick = () => { cm--; if (cm < 0) {
-    cm = 11;
-    cy--;
-} renderCal(); };
-$("#next").onclick = () => { cm++; if (cm > 11) {
-    cm = 0;
-    cy++;
-} renderCal(); };
+$("#prev").onclick = () => { cm--; if (cm < 0) { cm = 11; cy--; } renderCal(); };
+$("#next").onclick = () => { cm++; if (cm > 11) { cm = 0; cy++; } renderCal(); };
 
 // 다가오는 기념일 5개 보여주기
 function renderUpcoming() {
     const list = [];
     M.forEach(m => [["bd", "생일"], ["dmd", "데뷔 기념일"]].forEach(([f, l]) => {
-        if (!m[f])
-            return;
+        if (!m[f]) return;
         let d = new Date(today.getFullYear(), Number(m[f].slice(0, 2)) - 1, Number(m[f].slice(3)));
-        if (d < new Date(today.getFullYear(), today.getMonth(), today.getDate()))
-            d.setFullYear(d.getFullYear() + 1);
+        if (d < new Date(today.getFullYear(), today.getMonth(), today.getDate())) d.setFullYear(d.getFullYear() + 1);
         list.push({ d, text: m.name + " " + l });
     }));
     list.sort((a, b) => a.d - b.d);
     $("#upcoming").innerHTML = list.slice(0, 5).map(x => `<li><span>${x.text}</span><span>${x.d.getMonth() + 1}월 ${x.d.getDate()}일</span></li>`).join("");
 }
 
-
-// 질문 한 개 보여주기// ===== 취향 테스트 =====
+// ===== 취향 테스트 =====
 
 let qi = 0, score = {}, quizStarted = false;
 
+function resetQuiz() {
+    quizStarted = false;
+    qi = 0;
+    score = {};
+}
+
 // 테스트 시작 화면 보여주기
 function renderQuizStart() {
-    $("#quiz").innerHTML = `
+    const box = $("#quiz");
+    if (!box) return;
+    box.innerHTML = `
       <div class="panel res" style="padding:36px 20px">
         <h2 style="margin:0;font-size:clamp(22px,4.5vw,28px)">나에게 맞는 스텔라이브 찾기</h2>
         <p class="tag" style="margin:10px 0 22px;font-size:14px">어떤 멤버가 나에게 어울릴까?</p>
@@ -207,72 +191,76 @@ function renderQuizStart() {
 
 // 질문 한 개 보여주기
 function renderQuiz() {
-    if (!quizStarted)
-        return renderQuizStart();
     const box = $("#quiz");
-    if (qi >= Q.length)
-        return renderResult();
+    if (!box) return;
+    if (!quizStarted) return renderQuizStart();
+    if (!Array.isArray(Q) || qi >= Q.length) return renderResult();
     const q = Q[qi];
-    box.innerHTML = `<div class="panel q"><progress max="${Q.length}" value="${qi}"></progress><h2 style="margin-top:12px">${qi + 1}. ${q.q}</h2><div class="opts">${q.o.map((o, i) => `<button data-i="${i}">${o[0]}</button>`).join("")}</div></div>`;
+    box.innerHTML = `<div class="panel q"><progress max="${Q.length}" value="${qi}"></progress><h2 style="margin-top:12px">${qi + 1}. ${q.q}</h2><div class="opts">${q.o.map((o, i) => `<button type="button" data-i="${i}">${o[0]}</button>`).join("")}</div></div>`;
     box.querySelectorAll("button").forEach(b => b.onclick = () => {
-        q.o[Number(b.dataset.i)][1].forEach(t => score[t] = (score[t] || 0) + 1);
+        const chosen = q.o[Number(b.dataset.i)];
+        if (chosen && Array.isArray(chosen[1])) {
+            chosen[1].forEach(t => { score[t] = (score[t] || 0) + 1; });
+        }
         qi++;
         renderQuiz();
     });
 }
-function renderQuiz() {
-    if (!quizStarted)
-        return renderQuizStart();
-    const box = $("#quiz");
-    if (qi >= Q.length)
-        return renderResult();
-    const q = Q[qi];
-    box.innerHTML = `<div class="panel q"><progress max="${Q.length}" value="${qi}"></progress><h2 style="margin-top:12px">${qi + 1}. ${q.q}</h2><div class="opts">${q.o.map((o, i) => `<button data-i="${i}">${o[0]}</button>`).join("")}</div></div>`;
-    box.querySelectorAll("button").forEach(b => b.onclick = () => {
-        q.o[Number(b.dataset.i)][1].forEach(t => score[t] = (score[t] || 0) + 1);
-        qi++;
-        renderQuiz();
-    });
-}
-// 점수를 계산해서 결과 보여주기
+
 // 점수를 계산해서 결과 보여주기
 function renderResult() {
-    const pool = M.filter(m => m.tags && m.tags.length);
-    const maxPossible = Math.max(...pool.map(m => m.tags.length), 1);
+    const box = $("#quiz");
+    if (!box || !Array.isArray(M)) return;
 
-    const rank = pool
-        .map(m => ({
-            m,
-            s: m.tags.reduce((a, t) => a + (score[t] || 0), 0),
-            tie: Math.random()
-        }))
-        .sort((a, b) => b.s - a.s || a.tie - b.tie);
+    const pool = M.filter(m => Array.isArray(m.tags) && m.tags.length);
+    if (!pool.length) return;
 
-    const top = rank[0].m;
-    const topPct = Math.min(100, Math.round((rank[0].s / (Q.length * 1.5)) * 100));
-    const best = Object.keys(score).sort((a, b) => score[b] - score[a] || Math.random() - 0.5)[0];
+    const scored = pool.map(m => ({
+        m,
+        s: m.tags.reduce((a, t) => a + (Number(score[t]) || 0), 0)
+    }));
 
-    $("#quiz").innerHTML = `
+    scored.sort((a, b) => b.s - a.s);
+    const maxScore = scored[0] ? scored[0].s : 0;
+
+    // 최고점 동점자 중에서만 선택
+    const topCandidates = scored.filter(item => item.s === maxScore);
+    const picked = topCandidates[Math.floor(Math.random() * topCandidates.length)] || scored[0];
+    const top = picked.m;
+
+    const others = scored
+        .filter(item => item.m.id !== top.id)
+        .slice(0, 3)
+        .map(item => item.m);
+
+    const totalSteps = (Array.isArray(Q) && Q.length) ? Q.length : 7;
+    const topPct = Math.min(100, Math.max(60, Math.round((maxScore / (totalSteps * 1.4)) * 100)));
+    const genLabel = (typeof GEN !== "undefined" && GEN[top.g]) ? GEN[top.g] : "";
+
+    box.innerHTML = `
       <div class="panel res">
-        <div class="tag">당신의 취향은 ${TXT[best] || "다채로운 매력"}</div>
-        <h2>${top.name}</h2>
-        <div class="tag">${GEN[top.g]} · 취향 매칭도 ${Math.max(55, topPct)}%</div>
+        <div class="tag">${escHtml(top.desc || "당신과 찰떡궁합인 방송")}</div>
+        <h2>${escHtml(top.name)}</h2>
+        <div class="tag">${escHtml(genLabel)}${genLabel ? " · " : ""}취향 매칭도 ${topPct}%</div>
         <div class="row" style="justify-content:center">
-          <a class="btn main" href="#m-${top.id}">프로필 바로가기</a>
-          <button class="btn" id="again">다시 하기</button>
+          <a class="btn main" href="#m-${escHtml(top.id)}">프로필 바로가기</a>
+          <button class="btn" id="again" type="button">다시 하기</button>
         </div>
         <p class="tag" style="margin-top:16px">이런 멤버도 잘 어울려요</p>
         <div class="row" style="justify-content:center">
-          ${rank.slice(1, 4).map(r => `<a class="btn" href="#m-${r.m.id}">${r.m.name}</a>`).join("")}
+          ${others.map(m => `<a class="btn" href="#m-${escHtml(m.id)}">${escHtml(m.name)}</a>`).join("")}
         </div>
       </div>`;
 
-    $("#again").onclick = () => {
-        qi = 0;
-        score = {};
-        renderQuiz();
-    };
+    const againBtn = $("#again");
+    if (againBtn) {
+        againBtn.onclick = () => {
+            resetQuiz();
+            renderQuizStart();
+        };
+    }
 }
+
 // ===== 팬아트 갤러리 (Supabase Storage + Database 연동) =====
 
 const SUPABASE_URL = "https://unxxcbgdjrnuyizeaput.supabase.co";
@@ -508,18 +496,14 @@ if ($("#artAdd")) {
 
 // ===== 화면 전환 (주소 뒤 #이름으로 이동) =====
 
-// 주소 뒤의 #이름(예: #calendar)에 따라 화면 바꾸기
 function route() {
     let h = location.hash.slice(1) || "members";
     const isProfile = h.startsWith("m-");
     const pages = ["members", "calendar", "quiz", "fanart"];
     const page = isProfile ? "members" : (pages.includes(h) ? h : "members");
 
-    // 프로필 모달을 열었거나 quiz가 아닌 다른 탭으로 이동하면 테스트 상태 초기화
     if (isProfile || page !== "quiz") {
-        quizStarted = false;
-        qi = 0;
-        score = {};
+        resetQuiz();
     }
 
     pages.forEach(p => {
@@ -536,6 +520,7 @@ function route() {
     if (page === "fanart")
         renderFanart();
 }
+
 window.addEventListener("hashchange", route);
 renderFilters();
 renderGrid();
