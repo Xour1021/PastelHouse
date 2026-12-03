@@ -9,7 +9,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=40">
+<script>
+(function(){
+  try {
+    var saved = localStorage.getItem("pastelhouse-theme-mode");
+    if (saved === "light" || saved === "dark") {
+      document.documentElement.setAttribute("data-theme", saved);
+    }
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
 
@@ -43,7 +53,7 @@
       </a>
       <a href="#quiz">
         <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.3L20 9l-4.3 3.8 1.3 5.7L12 15.5 7 18.5l1.3-5.7L4 9l5.8-.7z"/></svg>
-        <span class="nav-en">RECOMMEND</span>
+        <span class="nav-en">CONTENTS</span>
         <span class="nav-ko">추천</span>
       </a>
       <a href="#fanart">
@@ -51,6 +61,11 @@
         <span class="nav-en">FANART</span>
         <span class="nav-ko">팬아트</span>
       </a>
+      <button type="button" class="theme-switch-btn" id="themeToggleBtn" aria-pressed="false" aria-label="라이트모드 전환" title="라이트모드 / 다크모드 전환">
+        <span class="theme-switch-ico" id="themeToggleIcon" aria-hidden="true">☀</span>
+        <span class="theme-switch-label" id="themeToggleLabel">LIGHT</span>
+        <span class="theme-switch-mode-char" id="themeToggleModeChar" aria-hidden="true">L</span>
+      </button>
     </nav>
   </div>
 </header>
@@ -58,12 +73,13 @@
 <div class="page-flow">
   <main>
     <section id="home">
-      <div class="hero" id="heroBanner" aria-label="소개 배너">
-        <div class="hero-inner">
-          <div class="hero-copy">
+      <!-- 가로로 꽉 찬 와이드 배너: 왼쪽 소개/배너 / 오른쪽 심플 로그인 트리거 -->
+      <div class="home-fullbleed-banner" aria-label="파스텔 하우스 메인 배너">
+        <div class="home-banner-inner">
+          <div class="home-banner-left">
             <span class="pill-badge accent">★ STELLIVE FAN SPACE</span>
             <h1>당신이 스텔라이브에 빠져들 수 있도록<br>파스텔 하우스</h1>
-            <p class="hero-sub">멤버 프로필, 추천곡·재생목록, 기념일 캘린더, 추천 테스트와 팬아트까지</p>
+            <p class="hero-sub">멤버별 최신 유튜브 영상과 다가오는 기념일, 개인 메모, 최근 올라온 팬아트를 한눈에 확인해 보세요.</p>
             <div class="hero-actions">
               <a class="btn main" href="#members">멤버 프로필 보기</a>
               <a class="btn ghost" href="#covers">♪ 커버송 보러가기</a>
@@ -71,107 +87,140 @@
             </div>
           </div>
 
-          <div class="hero-official" aria-label="스텔라이브 공식 채널 바로가기">
-            <div class="official-btns">
-              <a class="official-card yt" href="https://www.youtube.com/@stellive_official" target="_blank" rel="noopener noreferrer">
-                <span class="official-ico" aria-hidden="true">▶</span>
-                <span class="official-text">
-                  <strong>스텔라이브 공식 유튜브</strong>
-                  <small>@stellive_official</small>
-                </span>
-                <span class="official-arrow" aria-hidden="true">↗</span>
-              </a>
-              <a class="official-card web" href="https://stellive.me/" target="_blank" rel="noopener noreferrer">
-                <span class="official-ico" aria-hidden="true">✦</span>
-                <span class="official-text">
-                  <strong>스텔라이브 공식 홈페이지</strong>
-                  <small>stellive.me</small>
-                </span>
-                <span class="official-arrow" aria-hidden="true">↗</span>
-              </a>
+          <div class="home-banner-right" aria-label="회원 로그인 메뉴">
+            <div class="banner-auth-head">
+              <div class="banner-auth-badges">
+                <span class="pill-badge">MEMBER ACCESS</span>
+                <span class="auth-badge" id="authBadge">비로그인</span>
+              </div>
+              <button class="admin-gear-btn" id="adminGearBtn" type="button" aria-haspopup="dialog" aria-label="관리자 로그인 열기" title="관리자 설정">
+                <span>⚙️</span>
+              </button>
             </div>
+
+            <!-- 비로그인 상태: 버튼 클릭 시 전용 로그인 창(모달) 오픈 -->
+            <div class="auth-entry-box" id="authLoggedOut">
+              <button class="auth-cta-btn" id="openAuthModalBtn" type="button">
+                <span class="auth-cta-title">로그인해서 많은 기능을 이용하세요!</span>
+                <span class="auth-cta-sub">팬아트 등록 · 내 팬아트 삭제 · 개인 캘린더 메모 →</span>
+              </button>
+              <div class="auth-entry-links">
+                <button class="text-link-btn" id="openSignupModalBtn" type="button">회원가입</button>
+                <span aria-hidden="true">·</span>
+                <button class="text-link-btn" id="openForgotModalBtn" type="button">비밀번호 찾기</button>
+              </div>
+            </div>
+
+            <!-- 로그인 완료 상태 -->
+            <div class="auth-logged-in" id="authLoggedIn" hidden>
+              <div class="auth-user-info">
+                <strong id="authUserLabel"></strong>
+                <small id="authUserSub"></small>
+              </div>
+              <div class="auth-actions">
+                <a class="btn" href="#calendar">내 캘린더</a>
+                <a class="btn" href="#fanart">팬아트</a>
+                <button class="btn" id="authLogoutBtn" type="button">로그아웃</button>
+              </div>
+            </div>
+
+            <p class="tag banner-auth-status" id="authStatus">로그인하면 팬아트 작가명 자동 입력·내 팬아트 삭제·개인 캘린더 메모를 이용할 수 있어요.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 메인 콘텐츠 영역: 멤버별 유튜브 최신 동영상 가로 스크롤 -> 기념일 & 개인 캘린더 / 최근 팬아트 -->
+      <div class="home-showcase">
+        <div class="stream-block home-yt-section" id="homeYoutubeSlot" aria-label="멤버별 유튜브 최신 동영상">
+          <div class="stream-head">
+            <div>
+              <span class="eyebrow">LATEST MEMBER YOUTUBE</span>
+              <h2>멤버별 유튜브 최신 동영상</h2>
+            </div>
+            <div class="yt-head-controls">
+              <div class="yt-scroll-btns" aria-label="유튜브 목록 가로 스크롤">
+                <button class="yt-nav-btn" id="ytScrollLeft" type="button" aria-label="이전 영상 보기">◀</button>
+                <button class="yt-nav-btn" id="ytScrollRight" type="button" aria-label="다음 영상 보기">▶</button>
+              </div>
+            </div>
+          </div>
+          <div class="home-yt-track" id="homeYoutubeList" role="region" aria-label="멤버별 최신 유튜브 영상 가로 스크롤"></div>
+        </div>
+
+        <div class="home-stream-row">
+          <div class="stream-block">
+            <div class="stream-head">
+              <div>
+                <span class="eyebrow">UPCOMING &amp; MY CALENDAR</span>
+                <h2>다가오는 기념일 &amp; 개인 캘린더</h2>
+              </div>
+              <a class="stream-link" href="#calendar">캘린더 열기 →</a>
+            </div>
+            <div class="home-cal-split">
+              <div>
+                <div class="mini-subhead">다가오는 기념일</div>
+                <div class="home-anniv-list" id="homeUpcomingList"></div>
+              </div>
+              <div class="home-personal-col">
+                <div class="mini-subhead">내 캘린더 메모</div>
+                <div class="home-personal-notes" id="homePersonalNotes"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stream-block">
+            <div class="stream-head">
+              <div>
+                <span class="eyebrow">RECENT FANART</span>
+                <h2>최근 올라온 팬아트</h2>
+              </div>
+              <a class="stream-link" href="#fanart">갤러리 전체 보기 →</a>
+            </div>
+            <div class="home-recent-art" id="homeRecentFanart"></div>
+          </div>
+        </div>
+
+        <div class="stream-block home-rec-section" id="homeRecCoversSlot" aria-label="추천 커버곡 모음">
+          <div class="stream-head">
+            <div>
+              <span class="eyebrow">MY RECOMMENDED COVERS</span>
+              <h2>추천 커버곡</h2>
+            </div>
+            <div class="yt-head-controls">
+              <div class="yt-scroll-btns" aria-label="추천 커버곡 목록 가로 스크롤">
+                <button class="yt-nav-btn" id="recScrollLeft" type="button" aria-label="이전 추천곡 보기">◀</button>
+                <button class="yt-nav-btn" id="recScrollRight" type="button" aria-label="다음 추천곡 보기">▶</button>
+              </div>
+              <a class="stream-link" href="#covers">커버송 전체보기 →</a>
+            </div>
+          </div>
+          <div class="home-yt-track" id="homeRecCoversList" role="region" aria-label="추천 커버곡 가로 스크롤"></div>
+        </div>
+
+
+        <!-- 공식 홈페이지 · 유튜브 바로가기 (메인 콘텐츠 하단 배치) -->
+        <div class="home-official-bottom" aria-label="스텔라이브 공식 채널 바로가기">
+          <div class="official-bottom-head">
+            <span class="eyebrow">OFFICIAL CHANNELS</span>
             <p class="official-caption">공식 유튜브와 홈페이지도 함께 확인해 보세요 ✨</p>
           </div>
-        </div>
-      </div>
-
-      <!-- 일반 회원 로그인 카드 -->
-      <div class="panel home-auth-panel" aria-label="회원 로그인">
-        <div class="auth-top">
-          <div>
-            <h3>회원 로그인 &amp; 계정</h3>
-            <p class="tag" id="authStatus" style="margin:0">로그인하면 팬아트 작가명 자동 입력·내 팬아트 삭제·개인 캘린더 메모를 이용할 수 있어요.</p>
-          </div>
-          <span class="auth-badge" id="authBadge">비로그인</span>
-        </div>
-
-        <div class="auth-form" id="authLoggedOut">
-          <div class="auth-inputs">
-            <input id="authEmail" type="email" placeholder="이메일 주소" aria-label="이메일 주소" autocomplete="email">
-            <div class="pwd-wrap">
-              <input id="authPassword" type="password" placeholder="비밀번호 (6자 이상)" aria-label="비밀번호" autocomplete="current-password">
-              <button class="pwd-toggle" type="button" data-target="authPassword" aria-label="비밀번호 보기" title="비밀번호 보기"></button>
-            </div>
-            <input id="authNickname" type="text" placeholder="작가 닉네임 (회원가입 시 사용)" aria-label="작가 닉네임">
-          </div>
-          <div class="auth-actions">
-            <button class="btn main" id="authLoginBtn" type="button">로그인</button>
-            <button class="btn" id="authSignupBtn" type="button">회원가입</button>
-            <button class="btn ghost" id="authForgotBtn" type="button">비밀번호 찾기</button>
-          </div>
-        </div>
-
-        <div class="auth-logged-in" id="authLoggedIn" hidden>
-          <div class="auth-user-info">
-            <strong id="authUserLabel"></strong>
-            <small id="authUserSub"></small>
-          </div>
-          <div class="auth-actions">
-            <a class="btn" href="#calendar">내 캘린더 보기</a>
-            <a class="btn" href="#fanart">팬아트 가기</a>
-            <button class="btn" id="authLogoutBtn" type="button">로그아웃</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 기존 로그인 창 밑 작은 설정 아이콘 버튼 -->
-      <div class="admin-trigger-row">
-        <button class="admin-gear-btn" id="adminGearBtn" type="button" aria-expanded="false" aria-controls="adminAuthPanel" aria-label="관리자 설정 열기" title="관리자 설정">
-          <span>⚙️</span>
-        </button>
-      </div>
-
-      <!-- 설정 아이콘을 눌렀을 때만 펼쳐지는 관리자 로그인 메뉴 -->
-      <div class="panel admin-auth-panel" id="adminAuthPanel" aria-label="관리자 로그인" hidden>
-        <div class="auth-top">
-          <div>
-            <h3>🛡️ 관리자 로그인</h3>
-            <p class="tag" id="adminStatus" style="margin:0">운영자 계정으로 로그인하면 팬아트 갤러리에서 악성·부적절 게시물을 즉시 삭제할 수 있어요.</p>
-          </div>
-          <span class="auth-badge" id="adminBadge">관리자 대기</span>
-        </div>
-
-        <div class="auth-form" id="adminLoggedOut">
-          <div class="auth-inputs">
-            <input id="adminEmail" type="email" placeholder="관리자 이메일" aria-label="관리자 이메일" autocomplete="email">
-            <div class="pwd-wrap">
-              <input id="adminPassword" type="password" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호" autocomplete="current-password">
-              <button class="pwd-toggle" type="button" data-target="adminPassword" aria-label="비밀번호 보기" title="비밀번호 보기"></button>
-            </div>
-          </div>
-          <div class="auth-actions">
-            <button class="btn main" id="adminLoginBtn" type="button">관리자 로그인</button>
-          </div>
-        </div>
-
-        <div class="auth-logged-in" id="adminLoggedIn" hidden>
-          <div class="auth-user-info">
-            <strong id="adminUserLabel">관리자 모드 활성화됨</strong>
-            <small id="adminUserSub">팬아트 탭에서 모든 카드의 삭제 버튼으로 게시물을 관리할 수 있습니다.</small>
-          </div>
-          <div class="auth-actions">
-            <a class="btn main" href="#fanart">팬아트 관리하러 가기</a>
-            <button class="btn" id="adminLogoutBtn" type="button">관리자 로그아웃</button>
+          <div class="official-btns-row">
+            <a class="official-card yt" href="https://www.youtube.com/@stellive_official" target="_blank" rel="noopener noreferrer">
+              <span class="official-ico" aria-hidden="true">▶</span>
+              <span class="official-text">
+                <strong>스텔라이브 공식 유튜브</strong>
+                <small>@stellive_official</small>
+              </span>
+              <span class="official-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="official-card web" href="https://stellive.me/" target="_blank" rel="noopener noreferrer">
+              <span class="official-ico" aria-hidden="true">✦</span>
+              <span class="official-text">
+                <strong>스텔라이브 공식 홈페이지</strong>
+                <small>stellive.me</small>
+              </span>
+              <span class="official-arrow" aria-hidden="true">↗</span>
+            </a>
           </div>
         </div>
       </div>
@@ -281,6 +330,79 @@
 
 <dialog id="dlg" aria-label="멤버 상세 정보"></dialog>
 
+<dialog id="authDlg" class="clean-login-dlg" aria-label="로그인">
+  <div class="clean-login-top">
+    <button type="button" class="dlg-x" id="closeAuthDlgBtn" aria-label="로그인 창 닫기" title="닫기"></button>
+  </div>
+
+  <!-- 일반 회원 로그인 / 회원가입 뷰 -->
+  <div id="memberAuthModalView">
+    <h2 class="clean-login-title" id="authModalTitle">Login</h2>
+    <p class="clean-login-sub" id="authModalSub">PASTEL HOUSE 계정으로 로그인하세요</p>
+
+    <form class="clean-login-form" id="authModalForm" onsubmit="return false;">
+      <div class="clean-input-stack">
+        <input id="authEmail" type="email" placeholder="이메일" aria-label="이메일" autocomplete="email">
+        <div class="pwd-wrap clean-pwd-wrap">
+          <input id="authPassword" type="password" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password">
+          <button class="pwd-toggle" type="button" data-target="authPassword" aria-label="비밀번호 보기" title="비밀번호 보기"></button>
+        </div>
+        <input id="authNickname" type="text" placeholder="작가 닉네임 (회원가입 시 입력)" aria-label="작가 닉네임" hidden>
+      </div>
+
+      <label class="clean-keep-row">
+        <input id="authRememberChk" type="checkbox" checked>
+        <span>로그인 상태 유지</span>
+      </label>
+
+      <button class="clean-submit-btn" id="authLoginBtn" type="submit">로그인</button>
+      <button class="clean-submit-btn" id="authSignupBtn" type="button" hidden>회원가입 완료</button>
+
+      <div class="clean-login-links">
+        <button type="button" class="text-link-btn" id="toggleSignupModeBtn">회원가입</button>
+        <button type="button" class="text-link-btn" id="authForgotBtn">비밀번호 찾기</button>
+      </div>
+
+      <p class="tag clean-modal-status" id="authModalStatus"></p>
+    </form>
+  </div>
+
+  <!-- 관리자 로그인 뷰 (톱니바퀴 클릭 시 오픈) -->
+  <div id="adminAuthModalView" hidden>
+    <div class="clean-admin-head">
+      <h2 class="clean-login-title">Admin</h2>
+      <span class="auth-badge" id="adminBadge">관리자 대기</span>
+    </div>
+    <p class="clean-login-sub" id="adminStatus">운영자 계정으로 로그인하면 팬아트 게시물을 관리할 수 있어요.</p>
+
+    <div class="clean-login-form" id="adminLoggedOut">
+      <div class="clean-input-stack">
+        <input id="adminEmail" type="email" placeholder="관리자 이메일" aria-label="관리자 이메일" autocomplete="email">
+        <div class="pwd-wrap clean-pwd-wrap">
+          <input id="adminPassword" type="password" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호" autocomplete="current-password">
+          <button class="pwd-toggle" type="button" data-target="adminPassword" aria-label="비밀번호 보기" title="비밀번호 보기"></button>
+        </div>
+      </div>
+      <button class="clean-submit-btn is-admin-btn" id="adminLoginBtn" type="button">관리자 로그인</button>
+    </div>
+
+    <div class="auth-logged-in" id="adminLoggedIn" hidden style="margin-top:12px">
+      <div class="auth-user-info">
+        <strong id="adminUserLabel">관리자 모드 활성화됨</strong>
+        <small id="adminUserSub">팬아트 탭에서 모든 카드의 삭제 버튼으로 게시물을 관리할 수 있습니다.</small>
+      </div>
+      <div class="auth-actions">
+        <a class="btn main" id="adminGoFanartBtn" href="#fanart">팬아트 관리</a>
+        <button class="btn" id="adminLogoutBtn" type="button">로그아웃</button>
+      </div>
+    </div>
+
+    <div class="clean-login-links" style="justify-content:center;margin-top:14px">
+      <button type="button" class="text-link-btn" id="backToMemberLoginBtn">← 일반 회원 로그인으로 돌아가기</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="resetPwdDlg" aria-label="새 비밀번호 설정">
   <div class="dlg-head">
     <div>
@@ -302,10 +424,17 @@
 </dialog>
 
 <footer>
-  PASTEL HOUSE · 스텔라이브 비공식 팬페이지 · 팬메이드 아카이브
+  <p class="footer-main">PASTEL HOUSE · 스텔라이브 비공식 팬페이지 </p>
+  <p class="footer-notice">
+    본 사이트는 스텔라이브의 공식 활동이나 공식 서비스가 아니며,
+    개인이 운영하는 비영리 사이트입니다.<br>
+    문제가 되는 콘텐츠는 아래 메일로 연락주시면 삭제하겟습니다. <br>
+    문의 wlfla061021@naver.com <br>
+    <a href="https://stellive.me/guideline" target="_blank" rel="noopener noreferrer">스텔라이브 2차 창작 가이드라인 보기 ↗</a>
+  </p>
 </footer>
 
-<script src="members.js"></script>
-<script src="script.js?v=4"></script>
+<script src="members.js?v=40"></script>
+<script src="script.js?v=40"></script>
 </body>
 </html>

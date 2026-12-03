@@ -23,6 +23,9 @@ function escHtml(s) {
 if ($("#closeResetDlgBtn")) {
     $("#closeResetDlgBtn").innerHTML = CLOSE_X_SVG;
 }
+if ($("#closeAuthDlgBtn")) {
+    $("#closeAuthDlgBtn").innerHTML = CLOSE_X_SVG;
+}
 
 // 바깥 배경 클릭 시 모달 닫기
 $("#dlg").addEventListener("click", e => {
@@ -31,6 +34,11 @@ $("#dlg").addEventListener("click", e => {
 if ($("#resetPwdDlg")) {
     $("#resetPwdDlg").addEventListener("click", e => {
         if (e.target === $("#resetPwdDlg")) $("#resetPwdDlg").close();
+    });
+}
+if ($("#authDlg")) {
+    $("#authDlg").addEventListener("click", e => {
+        if (e.target === $("#authDlg")) $("#authDlg").close();
     });
 }
 
@@ -95,23 +103,56 @@ function wireGallery() {
     $("#thumbs").querySelectorAll(".th").forEach(b => { b.onclick = () => show(b); b.querySelector("img").addEventListener("load", () => { if (big.hidden) show(b); }); });
 }
 
+function getMemberYoutubeChannelUrl(m) {
+    const chObj = MEMBER_YT_CHANNELS.find(c => c.id === m.id);
+    const cid = (m.youtubeId || (chObj && chObj.channelId) || "").trim();
+    if (cid) return `https://www.youtube.com/channel/${cid}`;
+    if (chObj && chObj.handle) return `https://www.youtube.com/${chObj.handle}`;
+    return "https://www.youtube.com/results?search_query=" + encodeURIComponent(m.name);
+}
+
+function getMemberChzzkUrl(m) {
+    const raw = (m.chzzkUrl || "").trim();
+    if (!raw) return "";
+    if (/^https?:\/\//i.test(raw)) return raw;
+    return `https://chzzk.naver.com/${raw.replace(/^\/+/, "")}`;
+}
+
 function openProfile(id) {
     const m = byId(id);
     if (!m) return;
-    const rows = [["소속", GEN[m.g]], ["영문명", m.en], ["생일", bdText(m)], ["데뷔", m.debut], m.role ? ["역할", m.role] : null, m.fan ? ["팬 이름", m.fan] : null].filter(Boolean);
+
+    const heightText = (m.height || "").trim() || "-";
+    const ytChannelUrl = getMemberYoutubeChannelUrl(m);
+    const chzzkChannelUrl = getMemberChzzkUrl(m);
+
+    const rows = [
+        ["소속", GEN[m.g]],
+        ["영문명", m.en],
+        ["생일", bdText(m)],
+        ["키", heightText],
+        ["데뷔", m.debut],
+        m.role ? ["역할", m.role] : null,
+        m.fan ? ["팬 이름", m.fan] : null
+    ].filter(Boolean);
+
     $("#dlg").className = "profile-dlg";
     $("#dlg").innerHTML = `
       <div class="dlg-head">
         <div>
-          <h2 style="margin:0">${m.name}</h2>
-          <div class="tag">${m.en}</div>
+          <h2 style="margin:0">${escHtml(m.name)}</h2>
+          <div class="tag">${escHtml(m.en)}</div>
         </div>
         <button type="button" class="dlg-x" id="closeBtn" aria-label="닫기" title="닫기">${CLOSE_X_SVG}</button>
       </div>
       ${gallery(m)}
-      <dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>
-      ${m.note ? `<p>${m.note}</p>` : ""}
-      <div class="row"><a class="btn main" href="${videoUrl(m)}" target="_blank" rel="noopener">${m.id === "gangji" ? "유튜브에서 찾아보기" : "데뷔 영상 보기"}</a></div>`;
+      <dl>${rows.map(r => `<dt>${escHtml(r[0])}</dt><dd>${escHtml(r[1])}</dd>`).join("")}</dl>
+      ${m.note ? `<p>${escHtml(m.note)}</p>` : ""}
+      <div class="row profile-link-row">
+        <a class="btn main" href="${videoUrl(m)}" target="_blank" rel="noopener noreferrer">${m.id === "gangji" ? "유튜브에서 찾아보기" : "데뷔 영상 보기"}</a>
+        <a class="btn yt-link-btn" href="${escHtml(ytChannelUrl)}" target="_blank" rel="noopener noreferrer">▶ 유튜브 채널 바로가기</a>
+        ${chzzkChannelUrl ? `<a class="btn chzzk-link-btn" href="${escHtml(chzzkChannelUrl)}" target="_blank" rel="noopener noreferrer">⚡ 치지직 채널 바로가기</a>` : ""}
+      </div>`;
     wireGallery();
     $("#closeBtn").onclick = () => $("#dlg").close();
     if (!$("#dlg").open) $("#dlg").showModal();
@@ -322,11 +363,77 @@ function renderCalNotice() {
     }
 }
 
+function getUpcomingEntries(limit = 5) {
+    const baseMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const list = [];
+    M.forEach(m => [["bd", "생일"], ["dmd", "데뷔 기념일"]].forEach(([f, l]) => {
+        if (!m[f]) return;
+        let d = new Date(today.getFullYear(), Number(m[f].slice(0, 2)) - 1, Number(m[f].slice(3)));
+        if (d < baseMidnight) d.setFullYear(d.getFullYear() + 1);
+        const diffDays = Math.round((d - baseMidnight) / 86400000);
+        const dday = diffDays === 0 ? "D-DAY" : "D-" + diffDays;
+        list.push({
+            d,
+            dday,
+            memberId: m.id,
+            text: m.name + " " + l,
+            dateLabel: `${d.getMonth() + 1}월 ${d.getDate()}일`
+        });
+    }));
+    list.sort((a, b) => a.d - b.d);
+    return typeof limit === "number" ? list.slice(0, limit) : list;
+}
+
+function renderHomeUpcomingAndNotes() {
+    const upBox = $("#homeUpcomingList");
+    if (upBox) {
+        const items = getUpcomingEntries(3);
+        upBox.innerHTML = items.map(x => `
+          <a class="home-anniv-pill" href="#m-${escHtml(x.memberId)}">
+            <span class="dday-tag">${escHtml(x.dday)}</span>
+            <span class="anniv-name">${escHtml(x.text)}</span>
+            <span class="anniv-date">${escHtml(x.dateLabel)}</span>
+          </a>`).join("");
+    }
+
+    const pBox = $("#homePersonalNotes");
+    if (!pBox) return;
+    const user = getCurrentUser();
+    if (!user) {
+        pBox.innerHTML = `<div class="home-note-empty">로그인하면 개인 캘린더 메모를 이곳에서도 바로 확인할 수 있어요.</div>`;
+        return;
+    }
+
+    const flat = [];
+    Object.keys(notes).sort().forEach(dateKey => {
+        (notes[dateKey] || []).forEach(content => {
+            const trimmed = String(content || "").trim();
+            if (trimmed) flat.push({ dateKey, content: trimmed });
+        });
+    });
+
+    if (!flat.length) {
+        pBox.innerHTML = `<div class="home-note-empty">아직 등록된 개인 캘린더 메모가 없어요. <a href="#calendar">캘린더에서 메모 남기기</a></div>`;
+        return;
+    }
+
+    const visibleNotes = flat.slice(0, 3);
+    pBox.innerHTML = visibleNotes.map(item => `
+      <a class="home-note-chip" href="#calendar">
+        <span class="note-date">${escHtml(item.dateKey)}</span>
+        <span class="note-txt">${escHtml(item.content)}</span>
+      </a>`).join("");
+}
+
+let calendarFetchSeq = 0;
+
 async function fetchCalendarNotes() {
+    const seq = ++calendarFetchSeq;
     const user = getCurrentUser();
     clearCalendarNotesState();
     renderCal();
     renderNotes();
+    renderHomeUpcomingAndNotes();
     if (!user || !user.id) return;
 
     try {
@@ -336,6 +443,9 @@ async function fetchCalendarNotes() {
         );
         if (!res.ok) throw new Error(await res.text());
         const rows = await res.json();
+        if (seq !== calendarFetchSeq) return;
+
+        clearCalendarNotesState();
         rows.forEach(r => {
             if (!notes[r.note_date]) notes[r.note_date] = [];
             if (!noteRowsByKey[r.note_date]) noteRowsByKey[r.note_date] = [];
@@ -344,7 +454,9 @@ async function fetchCalendarNotes() {
         });
         renderCal();
         renderNotes();
+        renderHomeUpcomingAndNotes();
     } catch (err) {
+        if (seq !== calendarFetchSeq) return;
         console.error("캘린더 메모 불러오기 실패:", err);
     }
 }
@@ -391,6 +503,8 @@ function renderNotes() {
                 await fetchCalendarNotes();
             } catch (err) {
                 console.error("메모 삭제 실패:", err);
+                const notice = $("#calAccountNotice");
+                if (notice) notice.textContent = "메모 삭제 실패: " + (err.message || err);
             }
         };
     });
@@ -443,15 +557,8 @@ $("#prev").onclick = () => { cm--; if (cm < 0) { cm = 11; cy--; } renderCal(); }
 $("#next").onclick = () => { cm++; if (cm > 11) { cm = 0; cy++; } renderCal(); };
 
 function renderUpcoming() {
-    const list = [];
-    M.forEach(m => [["bd", "생일"], ["dmd", "데뷔 기념일"]].forEach(([f, l]) => {
-        if (!m[f]) return;
-        let d = new Date(today.getFullYear(), Number(m[f].slice(0, 2)) - 1, Number(m[f].slice(3)));
-        if (d < new Date(today.getFullYear(), today.getMonth(), today.getDate())) d.setFullYear(d.getFullYear() + 1);
-        list.push({ d, text: m.name + " " + l });
-    }));
-    list.sort((a, b) => a.d - b.d);
-    $("#upcoming").innerHTML = list.slice(0, 5).map(x => `<li><span>${escHtml(x.text)}</span><span>${x.d.getMonth() + 1}월 ${x.d.getDate()}일</span></li>`).join("");
+    const list = getUpcomingEntries(5);
+    $("#upcoming").innerHTML = list.map(x => `<li><span>${escHtml(x.text)}</span><span>${escHtml(x.dateLabel)}</span></li>`).join("");
 }
 
 // ===== 취향 테스트 =====
@@ -464,17 +571,77 @@ function resetQuiz() {
     score = {};
 }
 
+function renderFanCreationsList() {
+    const list = (typeof FAN_CREATIONS !== "undefined" && Array.isArray(FAN_CREATIONS)) ? FAN_CREATIONS : [];
+    if (!list.length) {
+        return `<p class="tag" style="margin:0">members.js의 FAN_CREATIONS 목록에 링크를 추가하면 이곳에 표시됩니다.</p>`;
+    }
+    return `
+      <div class="fan-links-scroll" role="region" aria-label="팬사이트 및 팬게임 목록">
+        ${list.map(item => {
+            const href = (item.url || "").trim();
+            const tag = escHtml(item.tag || "FAN LINK");
+            const title = escHtml(item.title || "팬사이트");
+            const desc = escHtml(item.desc || "");
+            if (href) {
+                return `
+                <a class="fan-link-card" href="${escHtml(href)}" target="_blank" rel="noopener noreferrer">
+                  <div class="fan-link-meta">
+                    <span class="pill-badge">${tag}</span>
+                    <strong>${title}</strong>
+                    ${desc ? `<p>${desc}</p>` : ""}
+                  </div>
+                  <span class="btn main fan-link-go">바로가기 ↗</span>
+                </a>`;
+            }
+            return `
+              <div class="fan-link-card is-placeholder">
+                <div class="fan-link-meta">
+                  <span class="pill-badge">${tag}</span>
+                  <strong>${title}</strong>
+                  ${desc ? `<p>${desc}</p>` : ""}
+                </div>
+                <span class="btn ghost is-empty">링크 준비중</span>
+              </div>`;
+        }).join("")}
+      </div>`;
+}
+
 function renderQuizStart() {
     const box = $("#quiz");
     if (!box) return;
     box.innerHTML = `
       <div class="panel res">
-        <span class="eyebrow">PERSONAL MATCH</span>
+        <span class="eyebrow">CONTENTS · PERSONAL MATCH</span>
         <h2 style="margin:6px 0;font-size:clamp(22px,4.5vw,28px)">나에게 맞는 스텔라이브 찾기</h2>
         <p class="tag" style="margin:8px 0 22px;font-size:14px">어떤 멤버가 나에게 어울릴까?</p>
         <div class="row" style="justify-content:center;margin-top:0">
           <button class="btn main" id="startQuizBtn" type="button" style="padding:10px 24px">테스트 시작하기</button>
         </div>
+      </div>
+      <div class="panel fan-creations-panel">
+        <div class="section-head" style="margin-bottom:14px;padding-bottom:10px">
+          <div>
+            <span class="eyebrow">FAN SITES &amp; GAMES</span>
+            <h2 style="font-size:20px">팬메이드 사이트 &amp; 팬게임</h2>
+          </div>
+          <span class="tag">스크롤해서 더 보기</span>
+        </div>
+        ${renderFanCreationsList()}
+      </div>
+      <div class="panel guideline-note-panel">
+        <div class="guideline-note-head">
+          <div>
+            <span class="eyebrow">2ND CREATION GUIDELINE</span>
+            <h3 style="margin:4px 0 0;font-size:17px">스텔라이브 2차 창작 가이드라인 안내</h3>
+          </div>
+          <a class="btn ghost" href="https://stellive.me/guideline" target="_blank" rel="noopener noreferrer">가이드라인 원문 ↗</a>
+        </div>
+        <ul class="guideline-checklist">
+          <li><strong>비공식 팬페이지 명시:</strong> 본 사이트는 스텔라이브 공식 서비스가 아니며, 스텔라이브 로고를 핵심 디자인 요소로 사용하지 않습니다.</li>
+          <li><strong>비영리 및 권리 존중:</strong> 공식 저작물·외부 창작물(팬사이트·팬게임·음원 등)의 원작자 권리와 이용 조건을 존중하며, 불특정 다수에게 공개되는 장소에서는 비공식 팬 활동임을 명확히 표기합니다.</li>
+          <li><strong>외부 링크 유의사항:</strong> 연결된 팬사이트·팬게임은 각 제작자의 창작물이며, 각 사이트의 이용 규칙 및 2차 창작 가이드라인 준수 여부에 따라 목록이 조정될 수 있습니다.</li>
+        </ul>
       </div>`;
     $("#startQuizBtn").onclick = () => {
         quizStarted = true;
@@ -665,6 +832,7 @@ function renderAuthUI() {
     fetchCalendarNotes();
     renderCal();
     renderNotes();
+    renderHomeUpcomingAndNotes();
     renderFanart();
 }
 
@@ -697,23 +865,80 @@ async function signInWithCredentials(email, password) {
     return data;
 }
 
+let isSignupMode = false;
+
+function setAuthModalMode(signup) {
+    isSignupMode = Boolean(signup);
+    const titleEl = $("#authModalTitle");
+    const subEl = $("#authModalSub");
+    const nickEl = $("#authNickname");
+    const loginBtn = $("#authLoginBtn");
+    const signupBtn = $("#authSignupBtn");
+    const toggleBtn = $("#toggleSignupModeBtn");
+    const statusEl = $("#authModalStatus");
+
+    if (statusEl) statusEl.textContent = "";
+    if (isSignupMode) {
+        if (titleEl) titleEl.textContent = "Sign Up";
+        if (subEl) subEl.textContent = "새 계정을 만들고 팬아트와 개인 캘린더를 이용해 보세요";
+        if (nickEl) nickEl.hidden = false;
+        if (loginBtn) loginBtn.hidden = true;
+        if (signupBtn) signupBtn.hidden = false;
+        if (toggleBtn) toggleBtn.textContent = "이미 계정이 있어요 · 로그인";
+    } else {
+        if (titleEl) titleEl.textContent = "Login";
+        if (subEl) subEl.textContent = "PASTEL HOUSE 계정으로 로그인하세요";
+        if (nickEl) nickEl.hidden = true;
+        if (loginBtn) loginBtn.hidden = false;
+        if (signupBtn) signupBtn.hidden = true;
+        if (toggleBtn) toggleBtn.textContent = "회원가입";
+    }
+}
+
+function openAuthModal({ admin = false, signup = false, focusEmail = false } = {}) {
+    const dlg = $("#authDlg");
+    if (!dlg) return;
+    const memberView = $("#memberAuthModalView");
+    const adminView = $("#adminAuthModalView");
+
+    if (admin) {
+        if (memberView) memberView.hidden = true;
+        if (adminView) adminView.hidden = false;
+    } else {
+        if (adminView) adminView.hidden = true;
+        if (memberView) memberView.hidden = false;
+        setAuthModalMode(signup);
+    }
+
+    if (!dlg.open) dlg.showModal();
+    if (focusEmail && $("#authEmail")) {
+        setTimeout(() => $("#authEmail").focus(), 40);
+    }
+}
+
+function setAuthFeedback(msg) {
+    if ($("#authStatus")) $("#authStatus").textContent = msg;
+    if ($("#authModalStatus")) $("#authModalStatus").textContent = msg;
+}
+
 async function signInFanart() {
     const email = ($("#authEmail").value || "").trim();
     const password = ($("#authPassword").value || "").trim();
     if (!email || !password) {
-        $("#authStatus").textContent = "이메일과 비밀번호를 모두 입력해 주세요.";
+        setAuthFeedback("이메일과 비밀번호를 모두 입력해 주세요.");
         return;
     }
     const btn = $("#authLoginBtn");
     btn.disabled = true;
-    $("#authStatus").textContent = "로그인하는 중...";
+    setAuthFeedback("로그인하는 중...");
     try {
         const data = await signInWithCredentials(email, password);
         setMemberSession(data);
         $("#authPassword").value = "";
-        $("#authStatus").textContent = `${getFanNickname()} 님, 환영해요!`;
+        setAuthFeedback(`${getFanNickname()} 님, 환영해요!`);
+        if ($("#authDlg") && $("#authDlg").open) $("#authDlg").close();
     } catch (err) {
-        $("#authStatus").textContent = err.message || String(err);
+        setAuthFeedback(err.message || String(err));
     } finally {
         btn.disabled = false;
     }
@@ -749,17 +974,17 @@ async function signUpFanart() {
     const nickname = ($("#authNickname").value || "").trim();
 
     if (!email || !password) {
-        $("#authStatus").textContent = "회원가입할 이메일과 비밀번호를 입력해 주세요.";
+        setAuthFeedback("회원가입할 이메일과 비밀번호를 입력해 주세요.");
         return;
     }
     if (password.length < 6) {
-        $("#authStatus").textContent = "비밀번호는 6자 이상으로 입력해 주세요.";
+        setAuthFeedback("비밀번호는 6자 이상으로 입력해 주세요.");
         return;
     }
 
     const btn = $("#authSignupBtn");
     btn.disabled = true;
-    $("#authStatus").textContent = "계정을 만드는 중...";
+    setAuthFeedback("계정을 만드는 중...");
 
     try {
         const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
@@ -783,12 +1008,13 @@ async function signUpFanart() {
         if (data.access_token && data.user) {
             setMemberSession(data);
             $("#authPassword").value = "";
-            $("#authStatus").textContent = `${getFanNickname()} 님, 회원가입 및 로그인이 완료되었어요!`;
+            setAuthFeedback(`${getFanNickname()} 님, 회원가입 및 로그인이 완료되었어요!`);
+            if ($("#authDlg") && $("#authDlg").open) $("#authDlg").close();
         } else {
-            $("#authStatus").textContent = "가입 신청이 완료되었어요! 이메일 인증이 켜져 있다면 메일함을 확인한 뒤 로그인해 주세요.";
+            setAuthFeedback("가입 신청이 완료되었어요! 이메일 인증이 켜져 있다면 메일함을 확인한 뒤 로그인해 주세요.");
         }
     } catch (err) {
-        $("#authStatus").textContent = err.message || String(err);
+        setAuthFeedback(err.message || String(err));
     } finally {
         btn.disabled = false;
     }
@@ -798,13 +1024,13 @@ async function signUpFanart() {
 async function sendPasswordResetEmail() {
     const email = ($("#authEmail").value || "").trim();
     if (!email) {
-        $("#authStatus").textContent = "위 이메일 주소 칸에 가입한 이메일을 먼저 적은 뒤 '비밀번호 찾기'를 눌러 주세요.";
-        $("#authEmail").focus();
+        setAuthFeedback("위 이메일 칸에 가입한 이메일을 먼저 적은 뒤 '비밀번호 찾기'를 눌러 주세요.");
+        if ($("#authEmail")) $("#authEmail").focus();
         return;
     }
     const btn = $("#authForgotBtn");
     btn.disabled = true;
-    $("#authStatus").textContent = "비밀번호 재설정 메일을 보내는 중...";
+    setAuthFeedback("비밀번호 재설정 메일을 보내는 중...");
     try {
         const redirectTo = window.location.origin + window.location.pathname;
         const res = await fetch(`${SUPABASE_URL}/auth/v1/recover`, {
@@ -820,9 +1046,9 @@ async function sendPasswordResetEmail() {
             const errData = await res.json().catch(() => ({}));
             throw new Error(errData.msg || errData.message || "재설정 메일 발송에 실패했어요.");
         }
-        $("#authStatus").textContent = `${email} 주소로 비밀번호 재설정 링크를 보냈어요! 메일함에서 링크를 눌러 주세요.`;
+        setAuthFeedback(`${email} 주소로 비밀번호 재설정 링크를 보냈어요! 메일함에서 링크를 눌러 주세요.`);
     } catch (err) {
-        $("#authStatus").textContent = err.message || String(err);
+        setAuthFeedback(err.message || String(err));
     } finally {
         btn.disabled = false;
     }
@@ -879,7 +1105,8 @@ if ($("#confirmNewPwdBtn")) {
             if (!res.ok) throw new Error(data.msg || data.message || "비밀번호 변경에 실패했어요.");
             recoveryAccessToken = null;
             $("#resetPwdDlg").close();
-            $("#authStatus").textContent = "비밀번호가 성공적으로 변경되었어요! 새 비밀번호로 로그인해 주세요.";
+            setAuthFeedback("비밀번호가 성공적으로 변경되었어요! 새 비밀번호로 로그인해 주세요.");
+            openAuthModal({ admin: false, signup: false, focusEmail: true });
         } catch (err) {
             $("#resetPwdStatus").textContent = err.message || String(err);
         } finally {
@@ -888,23 +1115,42 @@ if ($("#confirmNewPwdBtn")) {
     };
 }
 
-let adminPanelOpen = false;
-
-function setAdminPanelOpen(open) {
-    adminPanelOpen = Boolean(open);
-    const panel = $("#adminAuthPanel");
-    const gearBtn = $("#adminGearBtn");
-    if (panel) panel.hidden = !adminPanelOpen;
-    if (gearBtn) {
-        gearBtn.setAttribute("aria-expanded", String(adminPanelOpen));
-        gearBtn.setAttribute("aria-label", adminPanelOpen ? "관리자 설정 닫기" : "관리자 설정 열기");
-    }
+if ($("#openAuthModalBtn")) {
+    $("#openAuthModalBtn").onclick = () => openAuthModal({ admin: false, signup: false, focusEmail: true });
 }
-
+if ($("#openSignupModalBtn")) {
+    $("#openSignupModalBtn").onclick = () => openAuthModal({ admin: false, signup: true, focusEmail: true });
+}
+if ($("#openForgotModalBtn")) {
+    $("#openForgotModalBtn").onclick = () => {
+        openAuthModal({ admin: false, signup: false, focusEmail: true });
+        setAuthFeedback("가입한 이메일을 입력한 뒤 아래 '비밀번호 찾기'를 눌러 주세요.");
+    };
+}
+if ($("#toggleSignupModeBtn")) {
+    $("#toggleSignupModeBtn").onclick = () => setAuthModalMode(!isSignupMode);
+}
+if ($("#closeAuthDlgBtn")) {
+    $("#closeAuthDlgBtn").onclick = () => $("#authDlg").close();
+}
 if ($("#adminGearBtn")) {
-    $("#adminGearBtn").addEventListener("click", () => {
-        setAdminPanelOpen(!adminPanelOpen);
-    });
+    $("#adminGearBtn").onclick = () => openAuthModal({ admin: true });
+}
+if ($("#backToMemberLoginBtn")) {
+    $("#backToMemberLoginBtn").onclick = () => openAuthModal({ admin: false, signup: false });
+}
+if ($("#adminGoFanartBtn")) {
+    $("#adminGoFanartBtn").onclick = () => {
+        if ($("#authDlg") && $("#authDlg").open) $("#authDlg").close();
+    };
+}
+if ($("#goLoginBtn")) {
+    $("#goLoginBtn").onclick = e => {
+        if (!getCurrentUser()) {
+            e.preventDefault();
+            openAuthModal({ admin: false, signup: false, focusEmail: true });
+        }
+    };
 }
 
 if ($("#authLoginBtn")) $("#authLoginBtn").onclick = signInFanart;
@@ -913,7 +1159,7 @@ if ($("#authForgotBtn")) $("#authForgotBtn").onclick = sendPasswordResetEmail;
 if ($("#authLogoutBtn")) {
     $("#authLogoutBtn").onclick = () => {
         setMemberSession(null);
-        $("#authStatus").textContent = "로그아웃되었어요.";
+        setAuthFeedback("로그아웃되었어요.");
     };
 }
 if ($("#adminLoginBtn")) $("#adminLoginBtn").onclick = signInAdmin;
@@ -938,20 +1184,82 @@ function formatTodayDate() {
     return `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}`;
 }
 
+function renderHomeRecentFanart() {
+    const box = $("#homeRecentFanart");
+    if (!box) return;
+    if (!fanarts.length) {
+        box.innerHTML = `<div class="home-note-empty">아직 올라온 팬아트가 없어요. <a href="#fanart">첫 팬아트 올리기</a></div>`;
+        return;
+    }
+
+    const recent = fanarts.slice(0, 2);
+    box.innerHTML = recent.map(item => {
+        const mem = item.member_id ? byId(item.member_id) : null;
+        const mClass = mem ? `m-${mem.id}` : "";
+        const memberName = mem ? mem.name : "자유 주제";
+        const repost = item.repost === "X" ? "X" : "O";
+        return `
+          <a class="home-art-item ${mClass}" href="#fanart">
+            <img src="${escHtml(item.image_url)}" alt="${escHtml(memberName)} 팬아트" loading="lazy">
+            <div class="home-art-caption">
+              <strong>${escHtml(item.artist || "익명 팬")}</strong>
+              <span>${escHtml(memberName)} · 퍼가기 ${escHtml(repost)} · ♥ ${Number(item.likes) || 0}</span>
+            </div>
+          </a>`;
+    }).join("");
+}
+
+const FANART_CACHE_KEY = "pastelhouse-fanarts-cache-v1";
+
+function loadFanartsCache() {
+    try {
+        const raw = localStorage.getItem(FANART_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function saveFanartsCache(list) {
+    try {
+        localStorage.setItem(FANART_CACHE_KEY, JSON.stringify(list.slice(0, 60)));
+    } catch (e) { }
+}
+
 async function fetchFanarts() {
     const grid = $("#artGrid");
-    if (!grid) return;
-    grid.innerHTML = `<div class="panel" style="width:100%;text-align:center"><p class="tag" style="margin:0">팬아트 목록을 불러오는 중...</p></div>`;
+    const cached = loadFanartsCache();
+    if (cached && cached.length && !fanarts.length) {
+        fanarts = cached;
+        renderFanart();
+        renderHomeRecentFanart();
+        renderHomeRecommendedCovers();
+    } else if (grid && !fanarts.length) {
+        grid.innerHTML = `<div class="panel" style="width:100%;text-align:center"><p class="tag" style="margin:0">팬아트 목록을 불러오는 중...</p></div>`;
+    }
+
     try {
         const res = await fetch(
-            `${SUPABASE_URL}/rest/v1/${FANART_TABLE}?select=*&order=id.desc`,
-            { headers: sbHeaders() }
+            `${SUPABASE_URL}/rest/v1/${FANART_TABLE}?select=id,user_id,member_id,artist,repost,likes,created_date,image_url&order=id.desc`,
+            {
+                headers: {
+                    "apikey": SUPABASE_KEY,
+                    "Authorization": "Bearer " + SUPABASE_KEY
+                }
+            }
         );
         if (!res.ok) throw new Error(await res.text());
         fanarts = await res.json();
+        saveFanartsCache(fanarts);
         renderFanart();
+        renderHomeRecentFanart();
     } catch (err) {
-        grid.innerHTML = `<div class="panel" style="width:100%;text-align:center"><p class="tag" style="margin:0">목록을 불러오지 못했어요: ${escHtml(err.message || err)}</p></div>`;
+        if (!fanarts.length && grid) {
+            grid.innerHTML = `<div class="panel" style="width:100%;text-align:center"><p class="tag" style="margin:0">목록을 불러오지 못했어요: ${escHtml(err.message || err)}</p></div>`;
+        }
+        renderHomeRecentFanart();
     }
 }
 
@@ -1003,6 +1311,7 @@ async function toggleFanartLike(id) {
     saveLikedSet(likedSet);
     item.likes = nextCount;
     renderFanart();
+    renderHomeRecentFanart();
 
     try {
         const res = await fetch(
@@ -1017,6 +1326,12 @@ async function toggleFanartLike(id) {
             }
         );
         if (!res.ok) throw new Error(await res.text());
+        const updatedRows = await res.json();
+        if (Array.isArray(updatedRows) && updatedRows[0] && typeof updatedRows[0].likes === "number") {
+            item.likes = updatedRows[0].likes;
+            renderFanart();
+            renderHomeRecentFanart();
+        }
     } catch (err) {
         console.error("좋아요 저장 오류:", err);
     }
@@ -1226,6 +1541,377 @@ if ($("#artAdd")) {
     };
 }
 
+
+// ===== 홈: 멤버별 유튜브 최신 동영상 가로 스크롤 =====
+// 각 멤버의 정확한 유튜브 채널 ID(UC...) 또는 최신 영상 주소를 넣어두면
+// 해당 멤버의 실제 최신 영상 썸네일·제목·바로가기 링크로 표시됩니다.
+
+const MEMBER_YT_CHANNELS = [
+    { id: "yuni",    name: "아야츠노 유니",  handle: "@ayatsunoyuni",   channelId: "UClbYIn9LDbbFZ9w2shX3K0g", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "huya",    name: "사키하네 후야",  handle: "@sakihanehuya",   channelId: "UC0YQnenKBCu5sGb7H61n6HA", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "hina",    name: "시라유키 히나",  handle: "@shirayukihina",  channelId: "UC1afpiIuBDcjYlmruAa0HiA", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "mashiro", name: "네네코 마시로",  handle: "@neneko_mashiro", channelId: "UC_eeSpMBz8PG4ssdBPnP07g", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "lize",    name: "아카네 리제",    handle: "@akanelize",      channelId: "UC7-m6jQLinZQWIbwm9W-1iw", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "tabi",    name: "아라하시 타비",  handle: "@arahashitabi",   channelId: "UCAHVQ44O81aehLWfy9O6Elw", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "shibuki", name: "텐코 시부키",   handle: "@tenkoshibuki",   channelId: "UCYxLMfeX1CbMBll9MsGlzmw", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "rin",     name: "아오쿠모 린",    handle: "@aokumorin",      channelId: "UCQmcltnre6aG9SkDRYZqFIg", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "nana",    name: "하나코 나나",    handle: "@hanakonana",     channelId: "UCcA21_PzN1EhNe7xS4MJGsQ", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "riko",    name: "유즈하 리코",    handle: "@yuzuhariko",     channelId: "UCj0c1jUr91dTetIQP2pFeLA", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "toa",     name: "시즈키 토아",    handle: "@shizukitoa",     channelId: "UClcSEuDF_g_6g4snw_nAavw", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "rang",    name: "코가네 랑",      handle: "@coganerang",     channelId: "UCQ6LlsI7Bbj2yhSqLMI1gGA", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "hiyori",  name: "하나요 히요리",  handle: "@hanayohiyori",   channelId: "UCHAr9pWGS30akL4MQCQT4uQ", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "mary",    name: "토키노 메리",    handle: "@tokinomary",     channelId: "UCGSt1yNG5l-jpYRLpJ5oNtA", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "kanna",   name: "아이리 칸나",    handle: "@airikanna",      channelId: "UC6YnTqZidFg4WUiXpiCtSSQ", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" },
+    { id: "gangji",  name: "강지",          handle: "@GANGZI1",        channelId: "UCIVFv8AiQLqM9oLHTixrNYw", latestVideoUrl: "", latestVideoTitle: "", latestVideoThumb: "", publishedAt: "" }
+];
+
+const YT_CACHE_KEY = "pastelhouse-member-yt-latest-v7";
+const YT_CACHE_TTL_MS = 1000 * 60 * 20;
+
+function extractYtIdFromLink(link) {
+    if (!link) return "";
+    const m1 = link.match(/[?&]v=([a-zA-Z0-9_-]{6,})/);
+    if (m1 && m1[1]) return m1[1];
+    const m2 = link.match(/youtu\.be\/([a-zA-Z0-9_-]{6,})/);
+    if (m2 && m2[1]) return m2[1];
+    const m3 = link.match(/\/shorts\/([a-zA-Z0-9_-]{6,})/);
+    if (m3 && m3[1]) return m3[1];
+    return "";
+}
+
+function loadYtCache() {
+    try {
+        const raw = localStorage.getItem(YT_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.items) || !parsed.items.length) return null;
+        if (Date.now() - (parsed.savedAt || 0) > YT_CACHE_TTL_MS) return null;
+        return parsed.items;
+    } catch (e) {
+        return null;
+    }
+}
+
+function saveYtCache(items) {
+    try {
+        localStorage.setItem(YT_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), items }));
+    } catch (e) { }
+}
+
+function buildManualLatestVideoCards() {
+    return MEMBER_YT_CHANNELS.map(ch => {
+        const mem = (typeof byId === "function") ? byId(ch.id) : null;
+        const memberName = (mem && mem.name) ? mem.name : ch.name;
+        const rawUrl = (ch.latestVideoUrl || "").trim();
+        const vid = extractYtIdFromLink(rawUrl);
+        const thumb = (ch.latestVideoThumb || "").trim() || (vid ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : "");
+        const hasVideo = Boolean(rawUrl);
+        const ts = ch.publishedAt ? (Date.parse(ch.publishedAt) || 0) : 0;
+        return {
+            memberId: ch.id,
+            memberName,
+            title: hasVideo ? ((ch.latestVideoTitle || "").trim() || `${memberName} 최신 영상`) : `${memberName} · 최신 영상 대기중`,
+            link: hasVideo ? rawUrl : "",
+            thumb,
+            dateText: hasVideo
+                ? `${memberName}${ch.publishedAt ? " · " + ch.publishedAt.slice(0, 10) : ""}`
+                : `${ch.handle} · 영상 주소/채널 ID 미등록`,
+            hasVideo,
+            ts
+        };
+    });
+}
+
+function handleYtThumbError(img) {
+    if (!img) return;
+    const step = Number(img.dataset.step || "0");
+    const vid = img.dataset.vid || "";
+    if (step === 0 && vid) {
+        img.dataset.step = "1";
+        img.src = `https://i.ytimg.com/vi/${vid}/mqdefault.jpg`;
+        return;
+    }
+    img.remove();
+}
+
+function renderYoutubeCards(items) {
+    const box = $("#homeYoutubeList");
+    if (!box) return;
+    const list = (items && items.length) ? items : buildManualLatestVideoCards();
+
+    box.innerHTML = list.map(v => {
+        const mClass = v.memberId ? `m-${escHtml(v.memberId)}` : "";
+        const memberLabel = v.memberName || (byId(v.memberId) ? byId(v.memberId).name : "멤버");
+        const vid = extractYtIdFromLink(v.link);
+
+        if (v.hasVideo && v.link) {
+            return `
+      <a class="home-yt-card ${mClass}" href="${escHtml(v.link)}" target="_blank" rel="noopener noreferrer">
+        <div class="home-yt-thumb-wrap">
+          <div class="home-yt-placeholder">${escHtml(memberLabel)}</div>
+          ${v.thumb ? `<img src="${escHtml(v.thumb)}" data-vid="${escHtml(vid)}" data-step="0" alt="" loading="lazy" onload="this.classList.add('is-loaded')" onerror="handleYtThumbError(this)">` : ""}
+          <span class="home-yt-member-pill">${escHtml(memberLabel)}</span>
+          <span class="home-yt-play">▶ 최신영상</span>
+        </div>
+        <div class="home-yt-info">
+          <strong>${escHtml(v.title)}</strong>
+          <small>${escHtml(v.dateText || memberLabel)}</small>
+        </div>
+      </a>`;
+        }
+
+        return `
+      <div class="home-yt-card is-pending ${mClass}" aria-disabled="true">
+        <div class="home-yt-thumb-wrap">
+          <div class="home-yt-placeholder">${escHtml(memberLabel)}</div>
+          <span class="home-yt-member-pill">${escHtml(memberLabel)}</span>
+          <span class="home-yt-play is-muted">대기중</span>
+        </div>
+        <div class="home-yt-info">
+          <strong>${escHtml(v.title)}</strong>
+          <small>${escHtml(v.dateText || memberLabel)}</small>
+        </div>
+      </div>`;
+    }).join("");
+}
+
+function decodeHtmlEntities(str) {
+    if (!str) return "";
+    const txt = document.createElement("textarea");
+    txt.innerHTML = String(str);
+    return txt.value.replace(/\s+/g, " ").trim();
+}
+
+async function readUtf8Text(res) {
+    const buf = await res.arrayBuffer();
+    return new TextDecoder("utf-8").decode(buf);
+}
+
+function parseFeedXmlText(xmlText, ch, memberName) {
+    if (!xmlText || !xmlText.includes("<entry")) return null;
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(xmlText, "application/xml");
+    if (doc.querySelector("parsererror")) return null;
+    const entry = doc.querySelector("entry");
+    if (!entry) return null;
+
+    const titleEl = entry.querySelector("title");
+    const pubEl = entry.querySelector("published") || entry.querySelector("updated");
+    const vidEl = entry.querySelector("videoId") || entry.getElementsByTagName("yt:videoId")[0];
+    const linkEl = entry.querySelector("link");
+
+    let vid = vidEl ? (vidEl.textContent || "").trim() : "";
+    let link = linkEl ? (linkEl.getAttribute("href") || "").trim() : "";
+    if (!vid && link) vid = extractYtIdFromLink(link);
+    if (!link && vid) link = `https://www.youtube.com/watch?v=${vid}`;
+    if (!link) return null;
+
+    const rawTitle = (titleEl && titleEl.textContent) ? titleEl.textContent : `${memberName} 최신 동영상`;
+    const title = decodeHtmlEntities(rawTitle) || `${memberName} 최신 동영상`;
+    const pubRaw = (pubEl && pubEl.textContent) ? pubEl.textContent.trim() : "";
+    const ts = pubRaw ? (Date.parse(pubRaw) || 0) : 0;
+    const dateStr = pubRaw ? pubRaw.slice(0, 10) : ch.handle;
+    const thumb = vid ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : "";
+
+    return {
+        memberId: ch.id,
+        memberName,
+        title,
+        link,
+        thumb,
+        dateText: `${memberName} · ${dateStr}`,
+        hasVideo: true,
+        ts
+    };
+}
+
+function fetchWithTimeout(url, ms = 5000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
+}
+
+async function fetchSingleMemberLatest(ch, memberName) {
+    if (!ch.channelId) return null;
+    const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${ch.channelId}`;
+
+    try {
+        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(rssUrl)}`, 4500);
+        if (res.ok) {
+            const xmlText = await readUtf8Text(res);
+            const parsed = parseFeedXmlText(xmlText, ch, memberName);
+            if (parsed) return parsed;
+        }
+    } catch (e) { }
+
+    try {
+        const res2 = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(rssUrl)}`, 4500);
+        if (res2.ok) {
+            const xmlText = await readUtf8Text(res2);
+            const parsed = parseFeedXmlText(xmlText, ch, memberName);
+            if (parsed) return parsed;
+        }
+    } catch (e) { }
+
+    try {
+        const res3 = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`, 4500);
+        if (res3.ok) {
+            const rawJson = await readUtf8Text(res3);
+            const data = JSON.parse(rawJson);
+            if (data && data.status === "ok" && Array.isArray(data.items) && data.items.length) {
+                const latest = data.items[0];
+                const vid = extractYtIdFromLink(latest.link || latest.guid || "");
+                const link = latest.link || (vid ? `https://www.youtube.com/watch?v=${vid}` : "");
+                if (!link) return null;
+                const pubRaw = latest.pubDate ? String(latest.pubDate) : "";
+                const ts = pubRaw ? (Date.parse(pubRaw.replace(" ", "T")) || 0) : 0;
+                const dateStr = pubRaw ? pubRaw.slice(0, 10) : ch.handle;
+                const thumb = vid ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : (latest.thumbnail || "");
+                const cleanTitle = decodeHtmlEntities(latest.title || "") || `${memberName} 최신 동영상`;
+                return {
+                    memberId: ch.id,
+                    memberName,
+                    title: cleanTitle,
+                    link,
+                    thumb,
+                    dateText: `${memberName} · ${dateStr}`,
+                    hasVideo: true,
+                    ts
+                };
+            }
+        }
+    } catch (e) { }
+
+    return null;
+}
+
+function sortMemberVideoItems(list) {
+    return [...list].sort((a, b) => {
+        if (a.hasVideo !== b.hasVideo) return a.hasVideo ? -1 : 1;
+        return (b.ts || 0) - (a.ts || 0);
+    });
+}
+
+async function fetchHomeYoutubeVideos() {
+    const box = $("#homeYoutubeList");
+    if (!box) return;
+
+    const cached = loadYtCache();
+    const baseCards = buildManualLatestVideoCards();
+    const initialList = sortMemberVideoItems((cached && cached.length) ? cached : baseCards);
+    renderYoutubeCards(initialList);
+
+    const mergedMap = new Map(baseCards.map(c => [c.memberId, c]));
+    let anyLiveFetched = false;
+    const channelsWithId = MEMBER_YT_CHANNELS.filter(ch => Boolean(ch.channelId));
+
+    for (let i = 0; i < channelsWithId.length; i += 4) {
+        const batch = channelsWithId.slice(i, i + 4);
+        const results = await Promise.all(batch.map(async ch => {
+            const mem = (typeof byId === "function") ? byId(ch.id) : null;
+            const memberName = (mem && mem.name) ? mem.name : ch.name;
+            return await fetchSingleMemberLatest(ch, memberName);
+        }));
+
+        results.forEach(item => {
+            if (item) {
+                mergedMap.set(item.memberId, item);
+                anyLiveFetched = true;
+            }
+        });
+
+        if (anyLiveFetched) {
+            renderYoutubeCards(sortMemberVideoItems(mergedMap.values()));
+        }
+    }
+
+    if (anyLiveFetched) {
+        const finalSorted = sortMemberVideoItems(mergedMap.values());
+        saveYtCache(finalSorted);
+        renderYoutubeCards(finalSorted);
+    }
+}
+
+
+function collectRecommendedCovers() {
+    const list = [];
+    const members = (typeof M !== "undefined" && Array.isArray(M)) ? M : [];
+    members.forEach(m => {
+        const covers = (typeof topCoversOf === "function") ? topCoversOf(m) : (Array.isArray(m.topCovers) ? m.topCovers : []);
+        covers.forEach((c, idx) => {
+            if (!c || !c.url) return;
+            const vid = (typeof extractYtIdFromLink === "function") ? extractYtIdFromLink(c.url) : "";
+            const thumb = c.thumb
+                || (vid ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : "")
+                || ((typeof outfitsOf === "function" && outfitsOf(m)[0]) ? outfitsOf(m)[0][1] : "");
+            const songTitle = c.title || (covers.length > 1 ? `${m.name} 추천곡 ${idx + 1}` : `${m.name} 추천곡`);
+            list.push({
+                memberId: m.id,
+                memberName: m.name,
+                title: songTitle,
+                link: c.url,
+                thumb,
+                vid
+            });
+        });
+    });
+    return list;
+}
+
+function renderHomeRecommendedCovers() {
+    const box = $("#homeRecCoversList");
+    if (!box) return;
+    const items = collectRecommendedCovers();
+    if (!items.length) {
+        box.innerHTML = `<div class="home-yt-card is-pending"><div class="home-yt-info"><strong>등록된 추천 커버곡이 없어요</strong><small>커버송 탭에서 확인해 보세요</small></div></div>`;
+        return;
+    }
+
+    box.innerHTML = items.map(v => {
+        const mClass = v.memberId ? `m-${escHtml(v.memberId)}` : "";
+        return `
+      <a class="home-yt-card ${mClass}" href="${escHtml(v.link)}" target="_blank" rel="noopener noreferrer">
+        <div class="home-yt-thumb-wrap">
+          <div class="home-yt-placeholder">${escHtml(v.memberName)}</div>
+          ${v.thumb ? `<img src="${escHtml(v.thumb)}" data-vid="${escHtml(v.vid)}" data-step="0" alt="" loading="lazy" onload="this.classList.add('is-loaded')" onerror="handleYtThumbError(this)">` : ""}
+          <span class="home-yt-member-pill">${escHtml(v.memberName)}</span>
+          <span class="home-yt-play is-rec">★ 추천곡</span>
+        </div>
+        <div class="home-yt-info">
+          <strong>${escHtml(v.title)}</strong>
+          <small>${escHtml(v.memberName)} · 추천 커버</small>
+        </div>
+      </a>`;
+    }).join("");
+}
+
+if ($("#ytScrollLeft")) {
+    $("#ytScrollLeft").onclick = () => {
+        const track = $("#homeYoutubeList");
+        if (track) track.scrollBy({ left: -560, behavior: "smooth" });
+    };
+}
+if ($("#ytScrollRight")) {
+    $("#ytScrollRight").onclick = () => {
+        const track = $("#homeYoutubeList");
+        if (track) track.scrollBy({ left: 560, behavior: "smooth" });
+    };
+}
+
+if ($("#recScrollLeft")) {
+    $("#recScrollLeft").onclick = () => {
+        const track = $("#homeRecCoversList");
+        if (track) track.scrollBy({ left: -560, behavior: "smooth" });
+    };
+}
+if ($("#recScrollRight")) {
+    $("#recScrollRight").onclick = () => {
+        const track = $("#homeRecCoversList");
+        if (track) track.scrollBy({ left: 560, behavior: "smooth" });
+    };
+}
+
+
 // ===== 화면 전환 (주소 뒤 #이름으로 이동) =====
 
 let initialRouteDone = false;
@@ -1285,7 +1971,11 @@ function route() {
         $("#dlg").close();
     }
 
-    if (page === "home") renderAuthUI();
+    if (page === "home") {
+        renderAuthUI();
+        renderHomeUpcomingAndNotes();
+        renderHomeRecentFanart();
+    }
     if (page === "covers") {
         renderCoverFilters();
         renderCoverGrid();
@@ -1303,6 +1993,84 @@ function route() {
 }
 
 checkRecoveryHash();
+
+const THEME_STORAGE_KEY = "pastelhouse-theme-mode";
+
+function getCurrentTheme() {
+    const attr = document.documentElement.getAttribute("data-theme");
+    if (attr === "light" || attr === "dark") return attr;
+    return "dark";
+}
+
+function applyThemeMode(mode, persist = true) {
+    const next = mode === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    if (persist) {
+        try {
+            localStorage.setItem(THEME_STORAGE_KEY, next);
+        } catch (e) { }
+    }
+    const btn = $("#themeToggleBtn");
+    const ico = $("#themeToggleIcon");
+    const lbl = $("#themeToggleLabel");
+    const isLight = next === "light";
+    if (btn) {
+        btn.setAttribute("aria-pressed", isLight ? "true" : "false");
+        btn.setAttribute("aria-label", isLight ? "다크모드 전환" : "라이트모드 전환");
+        btn.title = isLight ? "다크모드로 전환" : "라이트모드로 전환";
+    }
+    if (ico) ico.textContent = isLight ? "🌙" : "☀";
+    if (lbl) lbl.textContent = isLight ? "DARK" : "LIGHT";
+    const modeChar = $("#themeToggleModeChar");
+    if (modeChar) modeChar.textContent = isLight ? "L" : "D";
+}
+
+function runThemeTransitionFromBtn(btn, nextMode) {
+    const applyFn = () => applyThemeMode(nextMode, true);
+    let x = window.innerWidth * 0.85;
+    let y = 28;
+    if (btn && typeof btn.getBoundingClientRect === "function") {
+        const rect = btn.getBoundingClientRect();
+        x = Math.round(rect.left + rect.width / 2);
+        y = Math.round(rect.top + rect.height / 2);
+    }
+    const maxW = Math.max(x, window.innerWidth - x);
+    const maxH = Math.max(y, window.innerHeight - y);
+    const radius = Math.ceil(Math.hypot(maxW, maxH));
+
+    document.documentElement.style.setProperty("--theme-x", `${x}px`);
+    document.documentElement.style.setProperty("--theme-y", `${y}px`);
+    document.documentElement.style.setProperty("--theme-r", `${radius}px`);
+
+    if (typeof document.startViewTransition === "function") {
+        try {
+            document.startViewTransition(applyFn);
+            return;
+        } catch (e) { }
+    }
+
+    const overlay = document.createElement("div");
+    overlay.className = "theme-ripple-fallback";
+    overlay.style.background = `radial-gradient(circle at ${x}px ${y}px, ${nextMode === "light" ? "rgba(255, 214, 140, 0.48)" : "rgba(164, 148, 255, 0.42)"} 0%, transparent 68%)`;
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => {
+        overlay.classList.add("is-active");
+        applyFn();
+        setTimeout(() => {
+            overlay.classList.remove("is-active");
+            setTimeout(() => overlay.remove(), 750);
+        }, 160);
+    });
+}
+
+if ($("#themeToggleBtn")) {
+    $("#themeToggleBtn").onclick = (e) => {
+        const next = getCurrentTheme() === "light" ? "dark" : "light";
+        runThemeTransitionFromBtn(e.currentTarget, next);
+    };
+}
+applyThemeMode(getCurrentTheme(), false);
+
 window.addEventListener("hashchange", route);
 memberSession = loadStorageSession(MEMBER_AUTH_KEY);
 adminSession = loadStorageSession(ADMIN_AUTH_KEY);
@@ -1314,8 +2082,12 @@ renderCoverGrid();
 renderCal();
 renderNotes();
 renderUpcoming();
+renderHomeUpcomingAndNotes();
 renderQuiz();
 initArtMemberSelect();
 renderAuthUI();
+renderHomeRecentFanart();
+renderHomeRecommendedCovers();
 fetchFanarts();
+fetchHomeYoutubeVideos();
 route();
