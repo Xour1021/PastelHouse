@@ -296,6 +296,156 @@ function hasAdminClaim(user) {
     return appMeta.role === "admin" || appMeta.is_admin === true || userMeta.is_admin === true;
 }
 
+const SITE_MEMBERS_TABLE = "site_members";
+const LOCAL_MEMBERS_KEY = "pastelhouse-local-members-v1";
+let verifiedAvailableId = "";
+
+function sanitizeLoginId(raw) {
+    return String(raw || "").trim().replace(/\s+/g, "");
+}
+
+function normalizeLoginId(raw) {
+    return sanitizeLoginId(raw).toLowerCase();
+}
+
+function isValidSimplePassword(pwd) {
+    return /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d!@#$%^&*._-]{4,}$/.test(String(pwd || ""));
+}
+
+async function hashPasswordWithSalt(password, salt) {
+    const enc = new TextEncoder();
+    const data = enc.encode(`${salt}:${password}`);
+    if (window.crypto && window.crypto.subtle) {
+        const buf = await window.crypto.subtle.digest("SHA-256", data);
+        const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+        return `${salt}$${hex}`;
+    }
+    let h = 2166136261;
+    const str = `${salt}:${password}`;
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return `${salt}$${(h >>> 0).toString(16)}`;
+}
+
+async function verifyPasswordHash(password, storedHash) {
+    if (!storedHash || !storedHash.includes("$")) return false;
+    const [salt] = storedHash.split("$");
+    const computed = await hashPasswordWithSalt(password, salt);
+    return computed === storedHash;
+}
+
+function loadLocalMembers() {
+    try {
+        const raw = localStorage.getItem(LOCAL_MEMBERS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveLocalMembers(list) {
+    try {
+        localStorage.setItem(LOCAL_MEMBERS_KEY, JSON.stringify(list));
+    } catch (e) { }
+}
+
+async function findSiteMemberByUsername(username) {
+    const cleanId = normalizeLoginId(username);
+    if (!cleanId) return null;
+    try {
+        const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/${SITE_MEMBERS_TABLE}?username=ilike.${encodeURIComponent(cleanId)}&select=id,username,password_hash,nickname&limit=1`,
+            {
+                headers: {
+                    "apikey": SUPABASE_KEY,
+                    "Authorization": "Bearer " + SUPABASE_KEY
+                }
+            }
+        );
+        if (res.ok) {
+            const rows = await res.json();
+            if (Array.isArray(rows) && rows.length) {
+                return { ...rows[0], _source: "supabase" };
+            }
+        }
+    } catch (e) { }
+
+    const localList = loadLocalMembers();
+    const found = localList.find(m => normalizeLoginId(m.username) === cleanId);
+    return found ? { ...found, _source: "local" } : null;
+}
+
+async function createSiteMember({ username, password }) {
+    const displayId = sanitizeLoginId(username);
+    const cleanId = normalizeLoginId(displayId);
+    if (!displayId || displayId.length < 2) {
+        throw new Error("아이디는 2자 이상으로 입력해 주세요.");
+    }
+    if (!isValidSimplePassword(password)) {
+        throw new Error("비밀번호는 영어와 숫자를 조합해 4자 이상으로 입력해 주세요.");
+    }
+
+    const existing = await findSiteMemberByUsername(cleanId);
+    if (existing) {
+        throw new Error("이미 사용 중인 아이디예요. 다른 아이디를 입력해 주세요.");
+    }
+
+    const salt = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    const passwordHash = await hashPasswordWithSalt(password, salt);
+    const displayNick = displayId;
+    const memberId = `ph_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+
+    let syncedCloud = false;
+    try {
+        const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/${SITE_MEMBERS_TABLE}`,
+            {
+                method: "POST",
+                headers: {
+                    "apikey": SUPABASE_KEY,
+                    "Authorization": "Bearer " + SUPABASE_KEY,
+                    "Content-Type": "application/json",
+                    "Prefer": "return=representation"
+                },
+                body: JSON.stringify([{
+                    id: memberId,
+                    username: displayId,
+                    password_hash: passwordHash,
+                    nickname: displayNick
+                }])
+            }
+        );
+        if (res.ok) {
+            const rows = await res.json();
+            syncedCloud = true;
+            const created = (Array.isArray(rows) && rows[0]) ? rows[0] : {
+                id: memberId,
+                username: cleanId,
+                password_hash: passwordHash,
+                nickname: displayNick
+            };
+            const localList = loadLocalMembers().filter(m => normalizeLoginId(m.username) !== cleanId);
+            localList.push(created);
+            saveLocalMembers(localList);
+            return { user: created, syncedCloud };
+        }
+    } catch (e) { }
+
+    const fallbackMember = {
+        id: memberId,
+        username: displayId,
+        password_hash: passwordHash,
+        nickname: displayNick
+    };
+    const localList = loadLocalMembers().filter(m => normalizeLoginId(m.username) !== cleanId);
+    localList.push(fallbackMember);
+    saveLocalMembers(localList);
+    return { user: fallbackMember, syncedCloud };
+}
+
 function getCurrentUser() {
     if (memberSession && memberSession.user) return memberSession.user;
     if (adminSession && adminSession.user) return adminSession.user;
@@ -316,7 +466,9 @@ function getFanNickname() {
     const user = getCurrentUser();
     if (!user) return "";
     if (isAdminUser() && !memberSession) return "관리자";
-    return (user.user_metadata && (user.user_metadata.nickname || user.user_metadata.full_name))
+    return (user.nickname)
+        || (user.user_metadata && (user.user_metadata.nickname || user.user_metadata.full_name))
+        || (user.username)
         || (user.email ? user.email.split("@")[0] : "팬 작가");
 }
 
@@ -330,7 +482,7 @@ function sbHeaders(extra = {}) {
     };
 }
 
-// ===== 회원별 개인 달력 (Supabase 클라우드 동기화) =====
+// ===== 회원별 개인 달력 =====
 
 const today = new Date();
 let cy = today.getFullYear(), cm = today.getMonth(), sel = null;
@@ -357,7 +509,7 @@ function renderCalNotice() {
     if (!notice) return;
     const user = getCurrentUser();
     if (user) {
-        notice.innerHTML = `<strong>${escHtml(getFanNickname())}</strong> 님의 캘린더 메모가 클라우드에 저장되어 어느 브라우저에서든 연동돼요.`;
+        notice.innerHTML = `<strong>${escHtml(getFanNickname())}</strong> 님의 개인 캘린더 메모가 저장되어 관리돼요.`;
     } else {
         notice.innerHTML = `캘린더 메모를 저장하려면 <a href="#home" style="color:var(--acc);font-weight:700">홈에서 로그인</a>해 주세요. (기념일 조회는 바로 가능해요)`;
     }
@@ -798,17 +950,16 @@ function renderAuthUI() {
     const admin = isAdminUser();
 
     if (mUser) {
-        const nick = (mUser.user_metadata && (mUser.user_metadata.nickname || mUser.user_metadata.full_name))
-            || (mUser.email ? mUser.email.split("@")[0] : "팬 작가");
+        const nick = mUser.username || mUser.nickname || "팬 작가";
         if (badge) { badge.textContent = "로그인됨"; badge.classList.add("is-logged-in"); }
-        if (status) status.textContent = `${nick} 작가님으로 로그인되어 있어요.`;
+        if (status) status.textContent = `${nick} 님으로 로그인되어 있어요.`;
         if (loggedOutBox) loggedOutBox.hidden = true;
         if (loggedInBox) loggedInBox.hidden = false;
         if (userLabel) userLabel.textContent = `${nick} 님`;
-        if (userSub) userSub.textContent = mUser.email || "";
+        if (userSub) userSub.textContent = "팬아트 등록 시 이 아이디가 작가명으로 표시돼요";
     } else {
         if (badge) { badge.textContent = "비로그인"; badge.classList.remove("is-logged-in"); }
-        if (status) status.textContent = "로그인하면 팬아트 작가명 자동 입력·내 팬아트 삭제·개인 캘린더 메모를 이용할 수 있어요.";
+        if (status) status.textContent = "파스텔하우스 아이디로 로그인하면 팬아트 작가명 자동 입력·내 팬아트 삭제·개인 캘린더 메모를 이용할 수 있어요.";
         if (loggedOutBox) loggedOutBox.hidden = false;
         if (loggedInBox) loggedInBox.hidden = true;
         if (userLabel) userLabel.textContent = "";
@@ -820,7 +971,8 @@ function renderAuthUI() {
         if (adminStatus) adminStatus.textContent = "관리자 권한으로 로그인되어 있어요.";
         if (adminOutBox) adminOutBox.hidden = true;
         if (adminInBox) adminInBox.hidden = false;
-        if (adminSub) adminSub.textContent = `${adminSession.user.email} · 팬아트 탭에서 모든 카드 삭제 가능`;
+        if (adminSub) adminSub.textContent = adminSession.user.email || "관리자 계정";
+        renderAdminManagement();
     } else {
         if (adminBadge) { adminBadge.textContent = "관리자 대기"; adminBadge.classList.remove("is-admin"); }
         if (adminStatus) adminStatus.textContent = "운영자 계정으로 로그인하면 팬아트 갤러리에서 악성·부적절 게시물을 즉시 삭제할 수 있어요.";
@@ -867,31 +1019,79 @@ async function signInWithCredentials(email, password) {
 
 let isSignupMode = false;
 
+function resetDupCheckState() {
+    verifiedAvailableId = "";
+    const dupBtn = $("#checkIdDupBtn");
+    if (dupBtn) {
+        dupBtn.classList.remove("is-ok");
+        dupBtn.textContent = "중복확인";
+    }
+}
+
 function setAuthModalMode(signup) {
     isSignupMode = Boolean(signup);
     const titleEl = $("#authModalTitle");
     const subEl = $("#authModalSub");
-    const nickEl = $("#authNickname");
+    const dupBtn = $("#checkIdDupBtn");
     const loginBtn = $("#authLoginBtn");
     const signupBtn = $("#authSignupBtn");
     const toggleBtn = $("#toggleSignupModeBtn");
     const statusEl = $("#authModalStatus");
 
+    resetDupCheckState();
     if (statusEl) statusEl.textContent = "";
     if (isSignupMode) {
         if (titleEl) titleEl.textContent = "Sign Up";
-        if (subEl) subEl.textContent = "새 계정을 만들고 팬아트와 개인 캘린더를 이용해 보세요";
-        if (nickEl) nickEl.hidden = false;
+        if (subEl) subEl.textContent = "아이디(팬아트에 표시될 사용자 이름)와 비밀번호를 만들어 주세요";
+        if (dupBtn) dupBtn.hidden = false;
         if (loginBtn) loginBtn.hidden = true;
         if (signupBtn) signupBtn.hidden = false;
         if (toggleBtn) toggleBtn.textContent = "이미 계정이 있어요 · 로그인";
     } else {
         if (titleEl) titleEl.textContent = "Login";
-        if (subEl) subEl.textContent = "PASTEL HOUSE 계정으로 로그인하세요";
-        if (nickEl) nickEl.hidden = true;
+        if (subEl) subEl.textContent = "파스텔하우스 아이디로 로그인하세요";
+        if (dupBtn) dupBtn.hidden = true;
         if (loginBtn) loginBtn.hidden = false;
         if (signupBtn) signupBtn.hidden = true;
-        if (toggleBtn) toggleBtn.textContent = "회원가입";
+        if (toggleBtn) toggleBtn.textContent = "파스텔하우스 아이디 만들기";
+    }
+}
+
+async function checkDuplicateId() {
+    const rawId = ($("#authEmail").value || "").trim();
+    const displayId = sanitizeLoginId(rawId);
+    const cleanId = normalizeLoginId(displayId);
+
+    if (!displayId || displayId.length < 2) {
+        resetDupCheckState();
+        setAuthFeedback("아이디는 2자 이상으로 입력한 뒤 중복확인을 눌러 주세요.");
+        if ($("#authEmail")) $("#authEmail").focus();
+        return false;
+    }
+
+    const dupBtn = $("#checkIdDupBtn");
+    if (dupBtn) dupBtn.disabled = true;
+    setAuthFeedback("아이디 사용 가능 여부를 확인하는 중...");
+    try {
+        const existing = await findSiteMemberByUsername(cleanId);
+        if (existing) {
+            resetDupCheckState();
+            setAuthFeedback(`'${displayId}' 은(는) 이미 사용 중인 아이디예요. 다른 아이디를 입력해 주세요.`);
+            return false;
+        }
+        verifiedAvailableId = cleanId;
+        if (dupBtn) {
+            dupBtn.classList.add("is-ok");
+            dupBtn.textContent = "사용가능 ✓";
+        }
+        setAuthFeedback(`'${displayId}' 아이디는 사용할 수 있어요! 비밀번호를 입력해 가입을 완료해 주세요.`);
+        return true;
+    } catch (err) {
+        resetDupCheckState();
+        setAuthFeedback("중복확인 중 오류가 발생했어요: " + (err.message || err));
+        return false;
+    } finally {
+        if (dupBtn) dupBtn.disabled = false;
     }
 }
 
@@ -922,18 +1122,36 @@ function setAuthFeedback(msg) {
 }
 
 async function signInFanart() {
-    const email = ($("#authEmail").value || "").trim();
+    const rawId = ($("#authEmail").value || "").trim();
     const password = ($("#authPassword").value || "").trim();
-    if (!email || !password) {
-        setAuthFeedback("이메일과 비밀번호를 모두 입력해 주세요.");
+    if (!rawId || !password) {
+        setAuthFeedback("아이디와 비밀번호를 모두 입력해 주세요.");
         return;
     }
+    const cleanId = normalizeLoginId(rawId);
+    if (!cleanId) {
+        setAuthFeedback("올바른 아이디를 입력해 주세요.");
+        return;
+    }
+
     const btn = $("#authLoginBtn");
     btn.disabled = true;
     setAuthFeedback("로그인하는 중...");
     try {
-        const data = await signInWithCredentials(email, password);
-        setMemberSession(data);
+        const found = await findSiteMemberByUsername(cleanId);
+        if (!found) {
+            throw new Error("존재하지 않는 아이디예요. 먼저 회원가입을 해 주세요.");
+        }
+        const ok = await verifyPasswordHash(password, found.password_hash);
+        if (!ok) {
+            throw new Error("비밀번호가 일치하지 않아요.");
+        }
+        const safeUser = {
+            id: found.id,
+            username: found.username,
+            nickname: found.nickname || found.username
+        };
+        setMemberSession({ user: safeUser });
         $("#authPassword").value = "";
         setAuthFeedback(`${getFanNickname()} 님, 환영해요!`);
         if ($("#authDlg") && $("#authDlg").open) $("#authDlg").close();
@@ -969,50 +1187,44 @@ async function signInAdmin() {
 }
 
 async function signUpFanart() {
-    const email = ($("#authEmail").value || "").trim();
+    const rawId = ($("#authEmail").value || "").trim();
+    const displayId = sanitizeLoginId(rawId);
+    const cleanId = normalizeLoginId(displayId);
     const password = ($("#authPassword").value || "").trim();
-    const nickname = ($("#authNickname").value || "").trim();
 
-    if (!email || !password) {
-        setAuthFeedback("회원가입할 이메일과 비밀번호를 입력해 주세요.");
+    if (!displayId || !password) {
+        setAuthFeedback("아이디와 비밀번호를 모두 입력해 주세요.");
         return;
     }
-    if (password.length < 6) {
-        setAuthFeedback("비밀번호는 6자 이상으로 입력해 주세요.");
+    if (displayId.length < 2) {
+        setAuthFeedback("아이디는 2자 이상으로 입력해 주세요.");
+        return;
+    }
+    if (verifiedAvailableId !== cleanId) {
+        setAuthFeedback("먼저 아이디 오른쪽의 '중복확인' 버튼을 눌러 사용 가능 여부를 확인해 주세요.");
+        if ($("#checkIdDupBtn")) $("#checkIdDupBtn").focus();
+        return;
+    }
+    if (!isValidSimplePassword(password)) {
+        setAuthFeedback("비밀번호는 영어와 숫자를 조합해 4자 이상으로 입력해 주세요.");
+        if ($("#authPassword")) $("#authPassword").focus();
         return;
     }
 
     const btn = $("#authSignupBtn");
     btn.disabled = true;
-    setAuthFeedback("계정을 만드는 중...");
+    setAuthFeedback("파스텔하우스 아이디를 만드는 중...");
 
     try {
-        const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
-            method: "POST",
-            headers: {
-                "apikey": SUPABASE_KEY,
-                "Authorization": "Bearer " + SUPABASE_KEY,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                email,
-                password,
-                data: nickname ? { nickname } : {}
-            })
+        const { user } = await createSiteMember({
+            username: displayId,
+            password
         });
-        const data = await res.json();
-        if (!res.ok) {
-            throw new Error(data.msg || data.error_description || data.message || "회원가입에 실패했어요.");
-        }
-
-        if (data.access_token && data.user) {
-            setMemberSession(data);
-            $("#authPassword").value = "";
-            setAuthFeedback(`${getFanNickname()} 님, 회원가입 및 로그인이 완료되었어요!`);
-            if ($("#authDlg") && $("#authDlg").open) $("#authDlg").close();
-        } else {
-            setAuthFeedback("가입 신청이 완료되었어요! 이메일 인증이 켜져 있다면 메일함을 확인한 뒤 로그인해 주세요.");
-        }
+        resetDupCheckState();
+        setMemberSession({ user });
+        $("#authPassword").value = "";
+        setAuthFeedback(`${getFanNickname()} 님, 회원가입 및 로그인이 완료되었어요!`);
+        if ($("#authDlg") && $("#authDlg").open) $("#authDlg").close();
     } catch (err) {
         setAuthFeedback(err.message || String(err));
     } finally {
@@ -1020,57 +1232,9 @@ async function signUpFanart() {
     }
 }
 
-// ===== 비밀번호 찾기(재설정 메일) & 새 비밀번호 변경 =====
-async function sendPasswordResetEmail() {
-    const email = ($("#authEmail").value || "").trim();
-    if (!email) {
-        setAuthFeedback("위 이메일 칸에 가입한 이메일을 먼저 적은 뒤 '비밀번호 찾기'를 눌러 주세요.");
-        if ($("#authEmail")) $("#authEmail").focus();
-        return;
-    }
-    const btn = $("#authForgotBtn");
-    btn.disabled = true;
-    setAuthFeedback("비밀번호 재설정 메일을 보내는 중...");
-    try {
-        const redirectTo = window.location.origin + window.location.pathname;
-        const res = await fetch(`${SUPABASE_URL}/auth/v1/recover`, {
-            method: "POST",
-            headers: {
-                "apikey": SUPABASE_KEY,
-                "Authorization": "Bearer " + SUPABASE_KEY,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ email, redirect_to: redirectTo })
-        });
-        if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.msg || errData.message || "재설정 메일 발송에 실패했어요.");
-        }
-        setAuthFeedback(`${email} 주소로 비밀번호 재설정 링크를 보냈어요! 메일함에서 링크를 눌러 주세요.`);
-    } catch (err) {
-        setAuthFeedback(err.message || String(err));
-    } finally {
-        btn.disabled = false;
-    }
-}
-
-let recoveryAccessToken = null;
-
+// ===== 비밀번호 변경 =====
 function checkRecoveryHash() {
-    const hash = window.location.hash || "";
-    if (!hash.includes("type=recovery") && !hash.includes("access_token=")) return;
-    const params = new URLSearchParams(hash.replace(/^#/, ""));
-    const token = params.get("access_token");
-    const type = params.get("type");
-    if (token && type === "recovery") {
-        recoveryAccessToken = token;
-        history.replaceState(null, "", "#home");
-        if ($("#resetPwdDlg") && !$("#resetPwdDlg").open) {
-            $("#resetPwdStatus").textContent = "";
-            $("#newPasswordInput").value = "";
-            $("#resetPwdDlg").showModal();
-        }
-    }
+    // 자체 아이디·비밀번호 로그인 모드에서는 이메일 복구 해시를 사용하지 않습니다.
 }
 
 if ($("#closeResetDlgBtn")) {
@@ -1079,33 +1243,61 @@ if ($("#closeResetDlgBtn")) {
 
 if ($("#confirmNewPwdBtn")) {
     $("#confirmNewPwdBtn").onclick = async () => {
+        const rawId = ($("#resetIdInput") ? $("#resetIdInput").value : "").trim();
+        const curPwd = ($("#currentPwdInput") ? $("#currentPwdInput").value : "").trim();
         const newPassword = ($("#newPasswordInput").value || "").trim();
-        if (newPassword.length < 6) {
-            $("#resetPwdStatus").textContent = "새 비밀번호는 6자 이상으로 입력해 주세요.";
+        const cleanId = normalizeLoginId(rawId);
+
+        if (!cleanId || !curPwd) {
+            $("#resetPwdStatus").textContent = "아이디와 현재 비밀번호를 모두 입력해 주세요.";
             return;
         }
-        if (!recoveryAccessToken) {
-            $("#resetPwdStatus").textContent = "인증 토큰이 만료되었어요. 비밀번호 찾기를 다시 진행해 주세요.";
+        if (!isValidSimplePassword(newPassword)) {
+            $("#resetPwdStatus").textContent = "새 비밀번호는 영어와 숫자를 조합해 4자 이상으로 입력해 주세요.";
             return;
         }
+
         const btn = $("#confirmNewPwdBtn");
         btn.disabled = true;
         $("#resetPwdStatus").textContent = "비밀번호를 변경하는 중...";
         try {
-            const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-                method: "PUT",
-                headers: {
-                    "apikey": SUPABASE_KEY,
-                    "Authorization": "Bearer " + recoveryAccessToken,
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({ password: newPassword })
-            });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.msg || data.message || "비밀번호 변경에 실패했어요.");
-            recoveryAccessToken = null;
+            const found = await findSiteMemberByUsername(cleanId);
+            if (!found) {
+                throw new Error("해당 아이디를 찾을 수 없어요.");
+            }
+            const ok = await verifyPasswordHash(curPwd, found.password_hash);
+            if (!ok) {
+                throw new Error("현재 비밀번호가 일치하지 않아요.");
+            }
+
+            const salt = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+            const nextHash = await hashPasswordWithSalt(newPassword, salt);
+
+            if (found._source === "supabase") {
+                const res = await fetch(
+                    `${SUPABASE_URL}/rest/v1/${SITE_MEMBERS_TABLE}?id=eq.${encodeURIComponent(found.id)}`,
+                    {
+                        method: "PATCH",
+                        headers: {
+                            "apikey": SUPABASE_KEY,
+                            "Authorization": "Bearer " + SUPABASE_KEY,
+                            "Content-Type": "application/json",
+                            "Prefer": "return=representation"
+                        },
+                        body: JSON.stringify({ password_hash: nextHash })
+                    }
+                );
+                if (!res.ok) throw new Error(await res.text());
+            }
+
+            const localList = loadLocalMembers();
+            const updatedLocal = localList.map(m =>
+                normalizeLoginId(m.username) === cleanId ? { ...m, password_hash: nextHash } : m
+            );
+            saveLocalMembers(updatedLocal);
+
             $("#resetPwdDlg").close();
-            setAuthFeedback("비밀번호가 성공적으로 변경되었어요! 새 비밀번호로 로그인해 주세요.");
+            setAuthFeedback("비밀번호가 변경되었어요! 새 비밀번호로 로그인해 주세요.");
             openAuthModal({ admin: false, signup: false, focusEmail: true });
         } catch (err) {
             $("#resetPwdStatus").textContent = err.message || String(err);
@@ -1121,12 +1313,7 @@ if ($("#openAuthModalBtn")) {
 if ($("#openSignupModalBtn")) {
     $("#openSignupModalBtn").onclick = () => openAuthModal({ admin: false, signup: true, focusEmail: true });
 }
-if ($("#openForgotModalBtn")) {
-    $("#openForgotModalBtn").onclick = () => {
-        openAuthModal({ admin: false, signup: false, focusEmail: true });
-        setAuthFeedback("가입한 이메일을 입력한 뒤 아래 '비밀번호 찾기'를 눌러 주세요.");
-    };
-}
+
 if ($("#toggleSignupModeBtn")) {
     $("#toggleSignupModeBtn").onclick = () => setAuthModalMode(!isSignupMode);
 }
@@ -1155,6 +1342,25 @@ if ($("#goLoginBtn")) {
 
 if ($("#authLoginBtn")) $("#authLoginBtn").onclick = signInFanart;
 if ($("#authSignupBtn")) $("#authSignupBtn").onclick = signUpFanart;
+if ($("#adminTabUsersBtn")) $("#adminTabUsersBtn").onclick = () => switchAdminTab("users");
+if ($("#adminTabArtsBtn")) $("#adminTabArtsBtn").onclick = () => switchAdminTab("arts");
+if ($("#adminKpiUsers")) $("#adminKpiUsers").onclick = () => switchAdminTab("users");
+if ($("#adminKpiArts")) $("#adminKpiArts").onclick = () => switchAdminTab("arts");
+if ($("#adminRefreshBtn")) $("#adminRefreshBtn").onclick = () => renderAdminManagement(true);
+if ($("#adminSearchInput")) {
+    $("#adminSearchInput").addEventListener("input", (e) => {
+        adminSearchQuery = e.target.value || "";
+        renderAdminManagement(false);
+    });
+}
+if ($("#checkIdDupBtn")) $("#checkIdDupBtn").onclick = checkDuplicateId;
+if ($("#authEmail")) {
+    $("#authEmail").addEventListener("input", () => {
+        if (isSignupMode && verifiedAvailableId !== normalizeLoginId($("#authEmail").value)) {
+            resetDupCheckState();
+        }
+    });
+}
 if ($("#authForgotBtn")) $("#authForgotBtn").onclick = sendPasswordResetEmail;
 if ($("#authLogoutBtn")) {
     $("#authLogoutBtn").onclick = () => {
@@ -2091,3 +2297,268 @@ renderHomeRecommendedCovers();
 fetchFanarts();
 fetchHomeYoutubeVideos();
 route();
+
+
+let activeAdminTab = "users";
+let cachedAdminMembers = [];
+let adminSearchQuery = "";
+
+function switchAdminTab(tabName) {
+    activeAdminTab = tabName === "arts" ? "arts" : "users";
+    const usersBtn = $("#adminTabUsersBtn");
+    const artsBtn = $("#adminTabArtsBtn");
+    const kpiUsers = $("#adminKpiUsers");
+    const kpiArts = $("#adminKpiArts");
+    const usersPane = $("#adminUsersPane");
+    const artsPane = $("#adminArtsPane");
+    if (usersBtn) usersBtn.classList.toggle("is-active", activeAdminTab === "users");
+    if (artsBtn) artsBtn.classList.toggle("is-active", activeAdminTab === "arts");
+    if (kpiUsers) kpiUsers.classList.toggle("is-active", activeAdminTab === "users");
+    if (kpiArts) kpiArts.classList.toggle("is-active", activeAdminTab === "arts");
+    if (usersPane) usersPane.hidden = activeAdminTab !== "users";
+    if (artsPane) artsPane.hidden = activeAdminTab !== "arts";
+}
+
+async function fetchAllSiteMembers() {
+    let remoteRows = [];
+    try {
+        const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/${SITE_MEMBERS_TABLE}?select=id,username,nickname,created_at&order=created_at.desc`,
+            { headers: sbHeaders() }
+        );
+        if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data)) remoteRows = data;
+        }
+    } catch (e) { }
+
+    let localRows = [];
+    try {
+        const raw = localStorage.getItem(LOCAL_MEMBERS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) {
+            localRows = parsed.map(u => ({
+                id: u.id,
+                username: u.username,
+                nickname: u.nickname || u.username,
+                created_at: u.created_at || ""
+            }));
+        }
+    } catch (e) { }
+
+    const map = new Map();
+    [...remoteRows, ...localRows].forEach(u => {
+        if (!u || !u.id) return;
+        if (!map.has(u.id)) map.set(u.id, u);
+    });
+    cachedAdminMembers = Array.from(map.values());
+    return cachedAdminMembers;
+}
+
+async function deleteAdminFanartById(artId) {
+    if (!isAdminUser()) return;
+    const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/${FANART_TABLE}?id=eq.${encodeURIComponent(artId)}`,
+        { method: "DELETE", headers: sbHeaders({ "Prefer": "return=representation" }) }
+    );
+    if (!res.ok) {
+        throw new Error(await res.text());
+    }
+    await fetchFanarts();
+    await renderAdminManagement(true);
+}
+
+async function deleteSiteMemberAndArts(member) {
+    if (!isAdminUser() || !member) return;
+    const mid = member.id;
+    const mname = member.username || member.nickname || "";
+
+    if (mid) {
+        const r1 = await fetch(
+            `${SUPABASE_URL}/rest/v1/${FANART_TABLE}?user_id=eq.${encodeURIComponent(mid)}`,
+            { method: "DELETE", headers: sbHeaders() }
+        );
+        if (!r1.ok) throw new Error(await r1.text());
+    }
+    if (mname) {
+        const r2 = await fetch(
+            `${SUPABASE_URL}/rest/v1/${FANART_TABLE}?artist=eq.${encodeURIComponent(mname)}`,
+            { method: "DELETE", headers: sbHeaders() }
+        );
+        if (!r2.ok) throw new Error(await r2.text());
+    }
+    if (mid) {
+        const r3 = await fetch(
+            `${SUPABASE_URL}/rest/v1/${SITE_MEMBERS_TABLE}?id=eq.${encodeURIComponent(mid)}`,
+            { method: "DELETE", headers: sbHeaders() }
+        );
+        if (!r3.ok) throw new Error(await r3.text());
+    }
+
+    try {
+        const raw = localStorage.getItem(LOCAL_MEMBERS_KEY);
+        if (raw) {
+            const list = JSON.parse(raw).filter(u => u.id !== mid && u.username !== mname);
+            localStorage.setItem(LOCAL_MEMBERS_KEY, JSON.stringify(list));
+        }
+    } catch (e) { }
+
+    if (memberSession && memberSession.user && (memberSession.user.id === mid || memberSession.user.username === mname)) {
+        memberSession = null;
+        writeStorageSession(MEMBER_AUTH_KEY, null);
+    }
+
+    await fetchFanarts();
+    await renderAdminManagement(true);
+    renderAuthUI();
+}
+
+async function renderAdminManagement(forceFetch = true) {
+    if (!isAdminUser()) return;
+    const usersListEl = $("#adminUsersList");
+    const artsListEl = $("#adminArtsList");
+    const userCountEl = $("#adminUserCount");
+    const artCountEl = $("#adminArtCount");
+    if (!usersListEl || !artsListEl) return;
+
+    const members = forceFetch ? await fetchAllSiteMembers() : cachedAdminMembers;
+    const allArts = Array.isArray(fanarts) ? fanarts : [];
+    const q = adminSearchQuery.trim().toLowerCase();
+
+    if (userCountEl) userCountEl.textContent = String(members.length);
+    if (artCountEl) artCountEl.textContent = String(allArts.length);
+
+    const filteredMembers = q
+        ? members.filter(m => String(m.username || m.nickname || "").toLowerCase().includes(q))
+        : members;
+
+    if (!filteredMembers.length) {
+        usersListEl.innerHTML = `<p class="tag" style="text-align:center;padding:18px 0">${q ? "검색된 유저가 없어요." : "등록된 파스텔하우스 유저가 없어요."}</p>`;
+    } else {
+        usersListEl.innerHTML = filteredMembers.map((m, idx) => {
+            const uname = m.username || m.nickname || "유저";
+            const initial = escHtml(uname.slice(0, 1).toUpperCase());
+            const userArts = allArts.filter(a => (a.user_id && a.user_id === m.id) || (a.artist && a.artist === uname));
+            const miniCards = userArts.map(a => `
+                <div class="admin-mini-art">
+                    <img src="${escHtml(a.image_url || "")}" alt="${escHtml(a.title || "팬아트")}">
+                    <span class="admin-mini-art-title">${escHtml(a.title || "제목 없음")}</span>
+                    <button type="button" class="admin-del-btn is-xs" data-del-art-id="${escHtml(String(a.id))}">삭제</button>
+                </div>
+            `).join("");
+
+            return `
+                <div class="admin-user-card">
+                    <div class="admin-user-head">
+                        <div class="admin-user-ident">
+                            <span class="admin-avatar">${initial}</span>
+                            <div class="admin-mgmt-meta">
+                                <span class="admin-mgmt-title">${escHtml(uname)}</span>
+                                <span class="admin-mgmt-sub">팬아트 ${userArts.length}개${m.created_at ? " · 가입 " + escHtml(String(m.created_at).slice(0, 10)) : ""}</span>
+                            </div>
+                        </div>
+                        <div class="admin-row-actions">
+                            <button type="button" class="admin-expand-btn" data-toggle-user-arts="drawer_${idx}" ${userArts.length ? "" : "disabled"}>
+                                작품 ${userArts.length}개 ▾
+                            </button>
+                            <button type="button" class="admin-del-btn" data-del-member-idx="${idx}">유저 삭제</button>
+                        </div>
+                    </div>
+                    ${userArts.length ? `<div class="admin-user-arts-drawer" id="drawer_${idx}" hidden>${miniCards}</div>` : ""}
+                </div>
+            `;
+        }).join("");
+
+        usersListEl.querySelectorAll("[data-toggle-user-arts]").forEach(btn => {
+            btn.onclick = () => {
+                const targetId = btn.getAttribute("data-toggle-user-arts");
+                const drawer = targetId ? document.getElementById(targetId) : null;
+                if (!drawer) return;
+                drawer.hidden = !drawer.hidden;
+                btn.textContent = drawer.hidden
+                    ? btn.textContent.replace("▴", "▾")
+                    : btn.textContent.replace("▾", "▴");
+            };
+        });
+
+        usersListEl.querySelectorAll("[data-del-member-idx]").forEach(btn => {
+            btn.onclick = async () => {
+                const idx = Number(btn.getAttribute("data-del-member-idx"));
+                const target = filteredMembers[idx];
+                if (!target) return;
+                const label = target.username || target.nickname || "해당 유저";
+                if (!confirm(`'${label}' 유저와 해당 유저가 올린 팬아트를 모두 삭제할까요?`)) return;
+                btn.disabled = true;
+                btn.textContent = "삭제 중...";
+                try {
+                    await deleteSiteMemberAndArts(target);
+                } catch (err) {
+                    alert("유저 삭제 실패: " + (err.message || err));
+                    btn.disabled = false;
+                    btn.textContent = "유저 삭제";
+                }
+            };
+        });
+
+        usersListEl.querySelectorAll("[data-del-art-id]").forEach(btn => {
+            btn.onclick = async () => {
+                const artId = btn.getAttribute("data-del-art-id");
+                if (!artId) return;
+                if (!confirm("이 팬아트 게시물을 삭제할까요?")) return;
+                btn.disabled = true;
+                btn.textContent = "삭제 중...";
+                try {
+                    await deleteAdminFanartById(artId);
+                } catch (err) {
+                    alert("아트 삭제 실패: " + (err.message || err));
+                    btn.disabled = false;
+                    btn.textContent = "삭제";
+                }
+            };
+        });
+    }
+
+    const filteredArts = q
+        ? allArts.filter(a => {
+            const memObj = byId(a.member);
+            const memLabel = memObj ? memObj.name : (a.member || "");
+            return `${a.title || ""} ${a.artist || ""} ${memLabel}`.toLowerCase().includes(q);
+        })
+        : allArts;
+
+    if (!filteredArts.length) {
+        artsListEl.innerHTML = `<p class="tag" style="grid-column:1/-1;text-align:center;padding:18px 0">${q ? "검색된 팬아트가 없어요." : "등록된 팬아트가 없어요."}</p>`;
+    } else {
+        artsListEl.innerHTML = filteredArts.map(a => {
+            const memObj = byId(a.member);
+            const memLabel = memObj ? memObj.name : (a.member || "");
+            return `
+                <div class="admin-art-card">
+                    <img class="admin-art-thumb" src="${escHtml(a.image_url || "")}" alt="${escHtml(a.title || "팬아트")}">
+                    <div class="admin-art-body">
+                        <span class="admin-mgmt-title">${escHtml(a.title || "제목 없음")}</span>
+                        <span class="admin-mgmt-sub">${escHtml(a.artist || "익명")}${memLabel ? " · " + escHtml(memLabel) : ""}</span>
+                    </div>
+                    <button type="button" class="admin-del-btn" data-del-art-id="${escHtml(String(a.id))}">삭제</button>
+                </div>
+            `;
+        }).join("");
+
+        artsListEl.querySelectorAll("[data-del-art-id]").forEach(btn => {
+            btn.onclick = async () => {
+                const artId = btn.getAttribute("data-del-art-id");
+                if (!artId) return;
+                if (!confirm("이 팬아트 게시물을 삭제할까요?")) return;
+                btn.disabled = true;
+                btn.textContent = "삭제 중...";
+                try {
+                    await deleteAdminFanartById(artId);
+                } catch (err) {
+                    alert("아트 삭제 실패: " + (err.message || err));
+                    btn.disabled = false;
+                    btn.textContent = "삭제";
+                }
+            };
+        });
+    }
+}
