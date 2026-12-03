@@ -94,7 +94,7 @@ function tryNext(img) {
 
 function gallery(m) {
     const ch = m.name.split(" ").pop().charAt(0);
-    return `<div class="stage profile-stage"><span id="ltr">${ch}<br>아직 사진이 없어요</span><img id="big" alt="" hidden></div><p class="tag" id="cap" style="text-align:center;margin:0 0 8px"></p><div class="thumbs" id="thumbs">${outfitsOf(m).map(([l, s]) => `<button type="button" class="th" data-l="${l}" aria-pressed="false"><img ${imgAttrs(s)} alt="" onerror="tryNext(this)"><small>${l}</small></button>`).join("")}</div>`;
+    return `<div class="stage profile-stage"><span id="ltr">${ch}<br>아직 사진이 없어요</span><img id="big" alt="" hidden></div><div style="text-align:center;margin:0 0 10px"><span id="cap"></span></div><div class="thumbs" id="thumbs">${outfitsOf(m).map(([l, s]) => `<button type="button" class="th" data-l="${l}" aria-pressed="false"><img ${imgAttrs(s)} alt="" onerror="tryNext(this)"><small>${l}</small></button>`).join("")}</div>`;
 }
 
 function wireGallery() {
@@ -848,8 +848,15 @@ function renderResult() {
     const topPct = Math.min(100, Math.max(60, Math.round((maxScore / (totalSteps * 1.4)) * 100)));
     const genLabel = (typeof GEN !== "undefined" && GEN[top.g]) ? GEN[top.g] : "";
 
+    const topImgBase = outfitsOf(top)[0][1];
+    const topInitial = top.name.split(" ").pop().charAt(0);
+
     box.innerHTML = `
-      <div class="panel res">
+      <div class="panel res m-${escHtml(top.id)}">
+        <div class="res-photo-wrap">
+          <span class="res-photo-fallback">${escHtml(topInitial)}</span>
+          <img ${imgAttrs(topImgBase)} alt="${escHtml(top.name)}" onload="this.previousElementSibling.hidden=true" onerror="tryNext(this)">
+        </div>
         <div class="tag">${escHtml(top.desc || "당신과 찰떡궁합인 방송")}</div>
         <h2>${escHtml(top.name)}</h2>
         <div class="tag">${escHtml(genLabel)}${genLabel ? " · " : ""}취향 매칭도 ${topPct}%</div>
