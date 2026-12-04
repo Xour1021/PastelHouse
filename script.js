@@ -1550,9 +1550,45 @@ async function toggleFanartLike(id) {
     }
 }
 
+let fanartSortMode = "recent";
+
+function getSortedFanarts() {
+    const list = Array.isArray(fanarts) ? [...fanarts] : [];
+    if (fanartSortMode === "popular") {
+        return list.sort((a, b) => {
+            const diff = (Number(b.likes) || 0) - (Number(a.likes) || 0);
+            if (diff !== 0) return diff;
+            return Number(b.id || 0) - Number(a.id || 0);
+        });
+    }
+    if (fanartSortMode === "oldest") {
+        return list.sort((a, b) => Number(a.id || 0) - Number(b.id || 0));
+    }
+    return list.sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+}
+
+function updateFanartSortUI() {
+    const bar = $("#fanartSortBar");
+    if (!bar) return;
+    bar.querySelectorAll(".fanart-sort-btn").forEach(btn => {
+        const active = btn.dataset.sort === fanartSortMode;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+    });
+}
+
 function renderFanart() {
     syncFanartFormByAuth();
     initArtMemberSelect();
+if ($("#fanartSortBar")) {
+    $("#fanartSortBar").querySelectorAll(".fanart-sort-btn").forEach(btn => {
+        btn.onclick = () => {
+            fanartSortMode = btn.dataset.sort || "recent";
+            renderFanart();
+        };
+    });
+}
+    updateFanartSortUI();
     const grid = $("#artGrid");
     if (!grid) return;
     if (!fanarts.length) {
@@ -1561,8 +1597,9 @@ function renderFanart() {
     }
     const likedSet = getLikedSet();
     const admin = isAdminUser();
+    const sortedList = getSortedFanarts();
 
-    grid.innerHTML = fanarts.map((item, idx) => {
+    grid.innerHTML = sortedList.map((item, idx) => {
         const mem = item.member_id ? byId(item.member_id) : null;
         const mClass = mem ? `m-${mem.id}` : "";
         const memberName = mem ? mem.name : "자유 주제";
@@ -1607,7 +1644,7 @@ function renderFanart() {
         ph.onclick = () => {
             const card = ph.closest(".art-card");
             const idx = Number(card && card.dataset.idx);
-            const item = fanarts[idx];
+            const item = sortedList[idx];
             if (!item) return;
             const mem = item.member_id ? byId(item.member_id) : null;
             const memberName = mem ? mem.name : "자유 주제";

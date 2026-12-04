@@ -3628,3 +3628,112 @@ dialog.clean-login-dlg:has(#adminLoggedIn:not([hidden])) {
 :root[data-theme="light"] .res-photo-fallback {
   color: #241822;
 }
+
+/* ===== 팬아트 갤러리 정렬 바 (다크 & 라이트모드) ===== */
+.fanart-sort-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px 0 14px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+.fanart-sort-label {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--sub);
+  padding-left: 4px;
+}
+.fanart-sort-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fanart-sort-btn {
+  font-family: var(--font-display);
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--sub);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
+}
+.fanart-sort-btn:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-1px);
+}
+.fanart-sort-btn.is-active,
+.fanart-sort-btn[aria-pressed="true"] {
+  background: var(--acc);
+  color: var(--accink);
+  border-color: var(--acc);
+  box-shadow: 0 4px 14px var(--acc-glow);
+}
+
+:root[data-theme="light"] .fanart-sort-bar {
+  background: rgba(255, 250, 244, 0.85);
+  border-color: rgba(235, 132, 172, 0.25);
+  box-shadow: 0 4px 14px rgba(214, 144, 158, 0.06);
+}
+:root[data-theme="light"] .fanart-sort-label {
+  color: #7c5e71;
+}
+:root[data-theme="light"] .fanart-sort-btn {
+  background: #fffaf4;
+  border-color: rgba(235, 132, 172, 0.26);
+  color: #6f5666;
+}
+:root[data-theme="light"] .fanart-sort-btn:hover {
+  background: rgba(255, 236, 243, 0.9);
+  border-color: rgba(232, 124, 166, 0.42);
+  color: #241822;
+}
+:root[data-theme="light"] .fanart-sort-btn.is-active,
+:root[data-theme="light"] .fanart-sort-btn[aria-pressed="true"] {
+  background: linear-gradient(135deg, #ff8fb8, #ffbe8b);
+  border-color: transparent;
+  color: #241822;
+  box-shadow: 0 4px 14px rgba(235, 132, 172, 0.26);
+}
+
+/* ===== 라이트모드 멤버 프로필 카드 화사한 파스텔 배경 개선 ===== */
+:root[data-theme="light"] .card {
+  border: 1.5px solid color-mix(in srgb, var(--member-deep) 52%, rgba(255, 255, 255, 0.85));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--member-light) 78%, #ffffff) 0%,
+    color-mix(in srgb, var(--member-light) 55%, color-mix(in srgb, var(--member-deep) 24%, #ffffff)) 100%
+  );
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--member-deep) 18%, rgba(160, 110, 138, 0.1));
+}
+:root[data-theme="light"] .card:hover {
+  border-color: var(--member-deep);
+  box-shadow: 0 16px 32px color-mix(in srgb, var(--member-deep) 28%, rgba(160, 110, 138, 0.16));
+}
+:root[data-theme="light"] .card .ph {
+  color: color-mix(in srgb, var(--member-deep) 36%, #ffffff);
+}
+:root[data-theme="light"] .card .gen {
+  background: rgba(255, 252, 248, 0.86);
+  color: #2b1d28;
+  border: 1px solid color-mix(in srgb, var(--member-deep) 35%, rgba(255, 255, 255, 0.9));
+  box-shadow: 0 3px 10px rgba(80, 50, 70, 0.08);
+}
+:root[data-theme="light"] .card .label {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--member-deep) 38%, rgba(42, 26, 38, 0.52)) 48%,
+    color-mix(in srgb, var(--member-deep) 78%, rgba(34, 20, 30, 0.84)) 100%
+  );
+}

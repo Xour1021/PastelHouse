@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="style.css?v=49">
+<link rel="stylesheet" href="style.css?v=50">
 <script>
 (function(){
   try {
@@ -323,6 +323,14 @@
           <p class="tag" id="artStatus" style="margin:0">사진 파일이나 이미지 주소를 올리면 멤버 대표 컬러 카드로 만들어져요.</p>
         </div>
       </div>
+      <div class="fanart-sort-bar" id="fanartSortBar" role="group" aria-label="팬아트 정렬">
+        <span class="fanart-sort-label">정렬</span>
+        <div class="fanart-sort-btns">
+          <button type="button" class="fanart-sort-btn is-active" data-sort="recent" aria-pressed="true">최근순</button>
+          <button type="button" class="fanart-sort-btn" data-sort="popular" aria-pressed="false">인기순</button>
+          <button type="button" class="fanart-sort-btn" data-sort="oldest" aria-pressed="false">오래된순</button>
+        </div>
+      </div>
       <div class="art-grid" id="artGrid"></div>
     </section>
   </main>
@@ -471,7 +479,7 @@
   </p>
 </footer>
 
-<script src="members.js?v=49"></script>
-<script src="script.js?v=49"></script>
+<script src="members.js?v=50"></script>
+<script src="script.js?v=50"></script>
 </body>
 </html>
