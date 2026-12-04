@@ -1040,6 +1040,7 @@ function setAuthModalMode(signup) {
     const titleEl = $("#authModalTitle");
     const subEl = $("#authModalSub");
     const dupBtn = $("#checkIdDupBtn");
+    const noticeEl = $("#signupPwdNotice");
     const loginBtn = $("#authLoginBtn");
     const signupBtn = $("#authSignupBtn");
     const toggleBtn = $("#toggleSignupModeBtn");
@@ -1047,6 +1048,7 @@ function setAuthModalMode(signup) {
 
     resetDupCheckState();
     if (statusEl) statusEl.textContent = "";
+    if (noticeEl) noticeEl.hidden = !isSignupMode;
     if (isSignupMode) {
         if (titleEl) titleEl.textContent = "Sign Up";
         if (subEl) subEl.textContent = "아이디(팬아트에 표시될 사용자 이름)와 비밀번호를 만들어 주세요";
@@ -1368,7 +1370,6 @@ if ($("#authEmail")) {
         }
     });
 }
-if ($("#authForgotBtn")) $("#authForgotBtn").onclick = sendPasswordResetEmail;
 if ($("#authLogoutBtn")) {
     $("#authLogoutBtn").onclick = () => {
         setMemberSession(null);
@@ -1551,9 +1552,32 @@ async function toggleFanartLike(id) {
 }
 
 let fanartSortMode = "recent";
+let fanartMemberFilterValue = "all";
+
+function initFanartMemberFilter() {
+    const filterEl = $("#fanartMemberFilter");
+    if (!filterEl || typeof M === "undefined") return;
+    const prev = fanartMemberFilterValue || filterEl.value || "all";
+    filterEl.innerHTML =
+        `<option value="all">전체 멤버</option>` +
+        M.map(m => `<option value="${m.id}">${m.name}</option>`).join("") +
+        `<option value="__none__">자유 주제</option>`;
+    filterEl.value = prev;
+    filterEl.onchange = () => {
+        fanartMemberFilterValue = filterEl.value || "all";
+        renderFanart();
+    };
+}
 
 function getSortedFanarts() {
-    const list = Array.isArray(fanarts) ? [...fanarts] : [];
+    let list = Array.isArray(fanarts) ? [...fanarts] : [];
+    if (fanartMemberFilterValue && fanartMemberFilterValue !== "all") {
+        if (fanartMemberFilterValue === "__none__") {
+            list = list.filter(item => !item.member_id);
+        } else {
+            list = list.filter(item => item.member_id === fanartMemberFilterValue);
+        }
+    }
     if (fanartSortMode === "popular") {
         return list.sort((a, b) => {
             const diff = (Number(b.likes) || 0) - (Number(a.likes) || 0);
@@ -1580,14 +1604,15 @@ function updateFanartSortUI() {
 function renderFanart() {
     syncFanartFormByAuth();
     initArtMemberSelect();
-if ($("#fanartSortBar")) {
-    $("#fanartSortBar").querySelectorAll(".fanart-sort-btn").forEach(btn => {
-        btn.onclick = () => {
-            fanartSortMode = btn.dataset.sort || "recent";
-            renderFanart();
-        };
-    });
-}
+    initFanartMemberFilter();
+    if ($("#fanartSortBar")) {
+        $("#fanartSortBar").querySelectorAll(".fanart-sort-btn").forEach(btn => {
+            btn.onclick = () => {
+                fanartSortMode = btn.dataset.sort || "recent";
+                renderFanart();
+            };
+        });
+    }
     updateFanartSortUI();
     const grid = $("#artGrid");
     if (!grid) return;
@@ -1598,6 +1623,13 @@ if ($("#fanartSortBar")) {
     const likedSet = getLikedSet();
     const admin = isAdminUser();
     const sortedList = getSortedFanarts();
+    if (!sortedList.length) {
+        const targetMem = fanartMemberFilterValue === "__none__"
+            ? "자유 주제"
+            : ((byId(fanartMemberFilterValue) && byId(fanartMemberFilterValue).name) || "선택한 멤버");
+        grid.innerHTML = `<div class="panel" style="width:100%;text-align:center"><p class="tag" style="margin:0">${escHtml(targetMem)} 팬아트가 아직 없어요. 첫 번째 작품을 등록해 보세요!</p></div>`;
+        return;
+    }
 
     grid.innerHTML = sortedList.map((item, idx) => {
         const mem = item.member_id ? byId(item.member_id) : null;

@@ -3737,3 +3737,330 @@ dialog.clean-login-dlg:has(#adminLoggedIn:not([hidden])) {
     color-mix(in srgb, var(--member-deep) 78%, rgba(34, 20, 30, 0.84)) 100%
   );
 }
+
+/* ===== 회원가입 비밀번호 안내 박스 (다크 & 라이트모드) ===== */
+.signup-pwd-notice {
+  margin: 2px 0 4px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 198, 125, 0.38);
+  background: rgba(255, 198, 125, 0.1);
+  color: #ffe4bc;
+  font-size: 12px;
+  line-height: 1.52;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.signup-pwd-notice[hidden] {
+  display: none;
+}
+.signup-pwd-notice strong {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  color: #ffd38c;
+}
+:root[data-theme="light"] .signup-pwd-notice {
+  background: linear-gradient(135deg, rgba(255, 243, 214, 0.92), rgba(255, 232, 241, 0.88));
+  border-color: rgba(232, 146, 118, 0.36);
+  color: #5c362c;
+}
+:root[data-theme="light"] .signup-pwd-notice strong {
+  color: #a8432b;
+}
+
+/* ===== 팬아트 멤버 필터 셀렉트 & 정렬 바 레이아웃 ===== */
+.fanart-sort-left,
+.fanart-filter-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fanart-member-select {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 28px 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  cursor: pointer;
+  min-width: 126px;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.fanart-member-select:focus {
+  outline: none;
+  border-color: var(--acc);
+}
+:root[data-theme="light"] .fanart-member-select {
+  background: #fffaf4;
+  border-color: rgba(235, 132, 172, 0.32);
+  color: #241822;
+}
+
+/* ===== 전체 모바일 화면 사용성 및 터치 간격 최적화 (768px 이하) ===== */
+@media (max-width: 768px) {
+  body {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  main {
+    padding: 14px 14px 16px;
+  }
+
+  /* 터치하기 편한 버튼 크기와 여백 확보 */
+  .filters {
+    gap: 8px;
+    justify-content: flex-start;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .filters button {
+    flex-shrink: 0;
+    min-height: 38px;
+    padding: 8px 14px;
+    font-size: 12.5px;
+  }
+
+  .btn {
+    min-height: 40px;
+    padding: 9px 14px;
+    font-size: 12.5px;
+    gap: 7px;
+  }
+
+  .hero-actions {
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .hero-actions .btn {
+    flex: 1 1 calc(50% - 4px);
+    min-height: 42px;
+  }
+
+  .row {
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  /* 모바일 입력창 iOS 자동 확대 방지 및 터치 높이 확보 */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  .art-row select,
+  .fanart-member-select {
+    font-size: 16px;
+    min-height: 42px;
+  }
+
+  /* 모달 창 너비, 내부 여백, 스크롤 영역 여유 확보 */
+  dialog,
+  dialog.clean-login-dlg,
+  dialog.clean-login-dlg:has(#adminLoggedIn:not([hidden])) {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+    max-height: calc(100dvh - 28px);
+    padding: 18px 16px 20px;
+    border-radius: 20px;
+  }
+
+  .dlg-x {
+    width: 36px;
+    height: 36px;
+  }
+
+  .clean-id-row {
+    gap: 8px;
+  }
+  .id-dup-btn {
+    min-height: 42px;
+    padding: 0 13px;
+    font-size: 12.5px;
+  }
+  .clean-submit-btn {
+    min-height: 46px;
+    font-size: 14.5px;
+    margin-top: 4px;
+  }
+  .clean-login-links {
+    margin-top: 12px;
+    gap: 12px;
+  }
+  .text-link-btn {
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+
+  /* 관리자 대시보드 모바일 스크롤 & 버튼 간격 */
+  .admin-topbar {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .admin-topbar-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .admin-icon-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+  }
+  .admin-kpi-card {
+    padding: 12px 14px;
+  }
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .admin-seg-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .admin-seg-btn {
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .admin-mgmt-list,
+  .admin-art-grid {
+    max-height: 46dvh;
+    gap: 10px;
+  }
+  .admin-user-head {
+    flex-wrap: wrap;
+    padding: 12px;
+    gap: 10px;
+  }
+  .admin-row-actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .admin-expand-btn,
+  .admin-del-btn {
+    min-height: 36px;
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  /* 프로필 모달 의상 썸네일 & 정보 간격 */
+  .thumbs {
+    gap: 10px;
+    padding: 4px 2px 8px;
+  }
+  .th {
+    flex: 0 0 72px;
+  }
+  .th small {
+    font-size: 11px;
+    padding: 5px 3px;
+  }
+  dl {
+    grid-template-columns: 78px 1fr;
+    gap: 10px 10px;
+    font-size: 13.5px;
+  }
+
+  /* 커버송 바 모바일 버튼 배치 */
+  .cover-row {
+    padding: 12px;
+    gap: 10px;
+  }
+  .cover-btns {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    width: 100%;
+  }
+  .cover-btns .btn {
+    width: 100%;
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+
+  /* 캘린더 & 메모 입력 모바일 여백 */
+  .cal-head {
+    gap: 8px;
+  }
+  .day {
+    min-height: 58px;
+    padding: 5px 4px;
+  }
+  .note-form {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .note-form .btn {
+    width: 100%;
+  }
+
+  /* 취향 테스트 선택지 간격 */
+  .opts {
+    gap: 12px;
+  }
+  .opts button {
+    padding: 14px 15px;
+    font-size: 14px;
+    line-height: 1.48;
+  }
+  .fan-links-scroll {
+    max-height: 56dvh;
+    gap: 12px;
+  }
+
+  /* 팬아트 등록 폼 & 정렬/필터 바 모바일 최적화 */
+  .art-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .repost-box {
+    justify-content: space-between;
+    padding: 8px 12px;
+    min-height: 42px;
+  }
+  .fanart-sort-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .fanart-sort-left {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .fanart-sort-btns {
+    gap: 6px;
+  }
+  .fanart-sort-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .fanart-filter-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .fanart-member-select {
+    flex: 1;
+    max-width: 210px;
+    min-height: 38px;
+    font-size: 14px;
+  }
+  .art-like {
+    min-height: 32px;
+    padding: 5px 10px;
+  }
+  .art-del {
+    width: 32px;
+    height: 32px;
+  }
+}
